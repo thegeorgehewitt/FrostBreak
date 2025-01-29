@@ -1,0 +1,21 @@
+// return success if agent is cold
+public class CheckColdNode : Node
+{
+    public CheckColdNode() { }
+
+    public override State Process(Agent agent)
+    {
+        if (agent.GetCold())
+        {
+            //Debug.Log(agent.gameObject.name + " Get Cold: true");
+            currentState = State.Success;
+            return currentState;
+        }
+        else
+        {
+            //Debug.Log(agent.gameObject.name + " Get Cold: false");
+            currentState = State.Failure;
+            return currentState;
+        }
+    }
+}
