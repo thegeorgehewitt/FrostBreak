@@ -6,6 +6,8 @@ using UnityEngine;
 // base hex cell class
 public class HexCell : MonoBehaviour
 {
+    public HexCellProfile cellProfile;
+
     // variables relating to pathfinding
     [Header("Pathfinding")]
     [SerializeField] protected HexCoordinates coordinates;
