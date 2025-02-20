@@ -10,25 +10,27 @@ public class HexCellProfile : ScriptableObject
     public bool walkable;
     public bool obstructed;
 
-    [Header("Wooded Cell")]
-    public bool wooded;
-    public int startingWood;
+    [SerializeField] public List<CellFeature> features = new List<CellFeature>();
 
-    [Header("Minable Cell")]
-    public bool mineable;
-    public int startingStone;
+    //[Header("Wooded Cell")]
+    //public bool wooded;
+    //public int startingWood;
 
-    [Header("Spreadable Cell")]
-    public bool spreads;
-    public int requiredToSpread;
+    //[Header("Minable Cell")]
+    //public bool mineable;
+    //public int startingStone;
 
-    [Header("Food Cell")]
-    public bool growsFood;
-    public int growTimeBase;
-    public int foodProduction;
-    public int startingFood;
-    public FoodType foodType;
-    
+    //[Header("Spreadable Cell")]
+    //public bool spreads;
+    //public int requiredToSpread;
+
+    //[Header("Food Cell")]
+    //public bool growsFood;
+    //public int growTimeBase;
+    //public int foodProduction;
+    //public int startingFood;
+    //public FoodType foodType;
+
 }
 
 public enum CellType

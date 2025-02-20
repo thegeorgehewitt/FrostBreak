@@ -214,7 +214,7 @@ public class Agent : MonoBehaviour
 
     public bool WarmedUp()
     {
-        if (temp < 40 && !GetStarving() && GetCellAtLocation().IsCampfire())
+        if (temp < 40 && !GetStarving() /*&& GetCellAtLocation().IsCampfire()*/)
         {
             if (!isWarming)
             {

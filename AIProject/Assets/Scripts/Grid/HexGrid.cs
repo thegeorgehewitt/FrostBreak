@@ -8,6 +8,8 @@ using UnityEngine.UI;
 
 public class HexGrid : MonoBehaviour
 {
+    ResourceProductionProfile resourceProfile;
+
     // define size of grid
     private int height = 20;
     private int width = 20;
@@ -24,6 +26,7 @@ public class HexGrid : MonoBehaviour
     [SerializeField] private float woodsAbundance = 40;
     [SerializeField] private float foodAbundance = 10;
     [SerializeField] private float landFertility = 60;
+    [SerializeField] private float stoneFertility = 60;
     
     private HexCell campCell;
 
@@ -74,9 +77,7 @@ public class HexGrid : MonoBehaviour
         position.z = z * (HexMetrics.outerRadius * 1.5f);
 
         // create land hex cell game object and position correctly
-        HexCell cell;
-        Land land = Instantiate<Land>(landPrefab);
-        cell = land;
+        HexCell cell = Instantiate<HexCell>(cellPrefab);
         cell.transform.SetParent(transform, false);
         cell.transform.localPosition = position;
         cell.SetCoordinates(HexCoordinates.FromOffsetCoordinates(x, z));
@@ -96,17 +97,15 @@ public class HexGrid : MonoBehaviour
         if (cell.GetCoordinatesVec() == new Vector3(0,0,0))
         {
             campCell = cell;
-            cell.SetCampfire();
-            Instantiate<GameObject>(storePrefab, cell.transform);
+            cell.AddFeature(new CampfireFeature { });
             cell.Initialise();
-            land.SetFertility(0f);
         }
         else
         {
             if (Random.Range(0, 100) < (Mathf.Clamp01(hillAbundance) * 30))
             {
-                land.AddObstacle();
-                land.SetFertility(0f);
+                cell.AddFeature(new ResourceProductionFeature(resourceProfile, (int)Random.Range(0, Mathf.Clamp01(stoneFertility) * 50)) { });
+                cell.AddObstacle();
             }
             else if (Random.Range(0, 100) < (Mathf.Clamp01(woodsAbundance) * 80))
             {

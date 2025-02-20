@@ -15,10 +15,7 @@ MonoBehaviour:
   cellType: 7
   walkable: 1
   obstructed: 0
-  wooded: 0
-  woodQuantity: 0
-  forageQuantity: 0
-  mineable: 0
-  stoneQuantity: 0
-  spreads: 0
-  requiredToSpread: 0
+  cellFeatures:
+  - {fileID: 0}
+  - {fileID: 0}
+  - {fileID: 0}

@@ -7,6 +7,7 @@ using UnityEngine;
 public class HexCell : MonoBehaviour
 {
     public HexCellProfile cellProfile;
+    [SerializeField] List<CellFeature> cellFeatures = new List<CellFeature>();
 
     // variables relating to pathfinding
     [Header("Pathfinding")]
@@ -20,7 +21,6 @@ public class HexCell : MonoBehaviour
     // variables to track buidling present
     [Header("Buildings")]
     [SerializeField] private bool containsBuilding = false;
-    [SerializeField] private bool isCampfire;
 
     // variables for resource and display of resource
     [Header("Resources")]
@@ -35,15 +35,27 @@ public class HexCell : MonoBehaviour
 
     public void Initialise()
     {
-        if (isCampfire)
-        {
-            store = GetComponentInChildren<StorageDisplay>();
-            return;
-        }
+        //if (isCampfire)
+        //{
+        //    store = GetComponentInChildren<StorageDisplay>();
+        //    return;
+        //}
 
-        food = cellProfile.startingFood;
-        wood = cellProfile.startingWood;
-        stone = cellProfile.startingStone;
+        //food = cellProfile.startingFood;
+        //wood = cellProfile.startingWood;
+        //stone = cellProfile.startingStone;
+
+
+
+        foreach (CellFeature cellFeature in cellFeatures)
+        {
+            cellFeature.ApplyFeature(this);
+        }
+    }
+
+    public void AddFeature(CellFeature feature)
+    {
+        cellFeatures.Add(feature);
     }
 
     #endregion
@@ -87,16 +99,10 @@ public class HexCell : MonoBehaviour
         return !containsBuilding && !containsObstacle;
     }
 
+    // dont think this works
     public bool IsCampfire()
     {
-        return isCampfire;
-    }
-
-    public void SetCampfire()
-    {
-        isCampfire = true;
-
-        Initialise();
+        return cellFeatures.Contains(new CampfireFeature { });
     }
 
     public virtual void AddObstacle()
@@ -132,11 +138,6 @@ public class HexCell : MonoBehaviour
     public void UpdateMesh(Mesh mesh)
     {
         GetComponent<MeshFilter>().mesh = mesh;
-    }
-
-    public StorageDisplay GetStore()
-    {
-        return store;
     }
 
     #endregion
