@@ -12,8 +12,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: bcda97d8c03d1044488031cb72332ae7, type: 3}
   m_Name: HillHex
   m_EditorClassIdentifier: 
-  cellType: 0
-  walkable: 0
+  cellType: 3
+  walkable: 1
   obstructed: 1
   wooded: 0
   woodQuantity: 0

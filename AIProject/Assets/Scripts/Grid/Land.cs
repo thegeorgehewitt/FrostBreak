@@ -2,7 +2,6 @@ using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 
-// NOT IN USE
 //store and update information about what is present on this piece of land (e.g. resource, navigability, fertility, building present)
 public class Land : HexCell
 {
@@ -11,11 +10,13 @@ public class Land : HexCell
     [SerializeField] public float StoneAbundance { get; private set; }
     [SerializeField] public float ForageableAbundance { get; private set; }
     [SerializeField] public bool IsWooded { get; private set; }
+
+    [Header("References")]
     [SerializeField] private MeshRenderer woodedMesh;
     [SerializeField] private MeshRenderer[] obstacleMeshes;
 
-    [SerializeField] public override float H => h * (IsWooded? 3f : 1);
-    [SerializeField] public override float F => g + H;
+    public override float H => h * (IsWooded? 3f : 1);
+    public override float F => g + H;
 
     public void SetFertility(float newFertility)
     {

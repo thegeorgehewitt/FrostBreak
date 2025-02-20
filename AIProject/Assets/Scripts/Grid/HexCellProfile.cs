@@ -12,27 +12,39 @@ public class HexCellProfile : ScriptableObject
 
     [Header("Wooded Cell")]
     public bool wooded;
-    public int woodQuantity;
-    public int forageQuantity;
+    public int startingWood;
 
     [Header("Minable Cell")]
     public bool mineable;
-    public int stoneQuantity;
+    public int startingStone;
 
     [Header("Spreadable Cell")]
     public bool spreads;
     public int requiredToSpread;
+
+    [Header("Food Cell")]
+    public bool growsFood;
+    public int growTimeBase;
+    public int foodProduction;
+    public int startingFood;
+    public FoodType foodType;
     
 }
 
 public enum CellType
 {
     Land,
-    Farm,
+    Farmland,
     Forest,
     Hill,
     Coast,
     River,
     Ocean,
     Campfire
+}
+
+public enum FoodType
+{
+    Forage,
+    Crop
 }

@@ -38,7 +38,12 @@ public class HexCell : MonoBehaviour
         if (isCampfire)
         {
             store = GetComponentInChildren<StorageDisplay>();
+            return;
         }
+
+        food = cellProfile.startingFood;
+        wood = cellProfile.startingWood;
+        stone = cellProfile.startingStone;
     }
 
     #endregion
@@ -90,6 +95,8 @@ public class HexCell : MonoBehaviour
     public void SetCampfire()
     {
         isCampfire = true;
+
+        Initialise();
     }
 
     public virtual void AddObstacle()

@@ -16,9 +16,13 @@ MonoBehaviour:
   walkable: 1
   obstructed: 0
   wooded: 1
-  woodQuantity: 5
-  forageQuantity: 3
+  startingWood: 0
   mineable: 0
-  stoneQuantity: 0
+  startingStone: 0
   spreads: 1
   requiredToSpread: 3
+  growsFood: 1
+  growTimeBase: 10
+  foodProduction: 0
+  startingFood: 0
+  foodType: 0

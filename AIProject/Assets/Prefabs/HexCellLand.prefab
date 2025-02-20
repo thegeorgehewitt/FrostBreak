@@ -573,6 +573,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 73ca1cb9ac17ade4faa06e82b78aba75, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
+  cellProfile: {fileID: 0}
   coordinates:
     x: 0
     z: 0
@@ -600,6 +601,26 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 2561206161695385983}
     m_Modifications:
+    - target: {fileID: 299592389174941865, guid: cc5ffcf76d62a0e4880dc2aae9657984, type: 3}
+      propertyPath: m_IsActive
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 1108885086081548819, guid: cc5ffcf76d62a0e4880dc2aae9657984, type: 3}
+      propertyPath: m_LocalScale.x
+      value: 0.02
+      objectReference: {fileID: 0}
+    - target: {fileID: 1108885086081548819, guid: cc5ffcf76d62a0e4880dc2aae9657984, type: 3}
+      propertyPath: m_LocalScale.y
+      value: 0.02
+      objectReference: {fileID: 0}
+    - target: {fileID: 1108885086081548819, guid: cc5ffcf76d62a0e4880dc2aae9657984, type: 3}
+      propertyPath: m_LocalScale.z
+      value: 0.02
+      objectReference: {fileID: 0}
+    - target: {fileID: 4218913197494585068, guid: cc5ffcf76d62a0e4880dc2aae9657984, type: 3}
+      propertyPath: m_IsActive
+      value: 1
+      objectReference: {fileID: 0}
     - target: {fileID: 4873687876237798779, guid: cc5ffcf76d62a0e4880dc2aae9657984, type: 3}
       propertyPath: m_LocalPosition.x
       value: 0
@@ -646,6 +667,10 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 6070857198106294139, guid: cc5ffcf76d62a0e4880dc2aae9657984, type: 3}
       propertyPath: m_IsActive
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7091583345340536962, guid: cc5ffcf76d62a0e4880dc2aae9657984, type: 3}
+      propertyPath: m_Enabled
       value: 0
       objectReference: {fileID: 0}
     m_RemovedComponents: []
