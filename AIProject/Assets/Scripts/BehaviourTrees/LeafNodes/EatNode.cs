@@ -5,7 +5,9 @@ public class EatNode : Node
 
     public override State Process(Agent agent)
     {
-        agent.villageManager.RemoveFood();
+        agent.currentTask = "Eating";
+
+        agent.villageManager.ChangeResource(ResourceType.Food, -1);
         agent.Eat();
 
         return State.Success;

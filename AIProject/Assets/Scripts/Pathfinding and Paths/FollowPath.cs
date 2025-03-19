@@ -8,7 +8,7 @@ using UnityEngine;
 public class FollowPath : MonoBehaviour
 {
     private BezierSpline spline;
-    [SerializeField] private float duration;
+    [SerializeField] private float tileDuration;
     private float elapsedTime;
     private float progress;
     private float speed;
@@ -25,17 +25,17 @@ public class FollowPath : MonoBehaviour
         if (spline == null) { return; }
 
         elapsedTime += Time.deltaTime;
-        progress = Mathf.Clamp01(elapsedTime / (duration * spline.GetLength()));
+        progress = Mathf.Clamp01(elapsedTime / (tileDuration * spline.GetLength() / 3) /* since the duration should be longer for longer paths */);
 
         Vector3 startingPos = transform.position;
         transform.position = spline.GetPoint(progress);
         transform.LookAt(transform.position + spline.GetDirection(progress));
 
-        if (progress == 1) { Reset(); }
-
+        // for animation purposes
         speed = (startingPos - transform.position).magnitude / Time.deltaTime;
-        Debug.Log(speed);
         animator.SetFloat("Speed", speed);
+
+        if (progress == 1) { Reset(); }
     }
 
     // when complete/stopped, remove spline and reset time

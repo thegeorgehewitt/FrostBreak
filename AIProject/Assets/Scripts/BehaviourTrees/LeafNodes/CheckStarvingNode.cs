@@ -7,6 +7,8 @@ public class CheckStarvingNode : Node
 
     public override State Process(Agent agent)
     {
+        agent.currentTask = "Checking if starving";
+
         if (agent.GetStarving())
         {
             //Debug.Log(agent.gameObject.name + " Get Starving: true");

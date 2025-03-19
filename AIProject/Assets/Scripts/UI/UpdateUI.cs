@@ -15,26 +15,28 @@ public class UpdateUI : MonoBehaviour
     //update UI with starting values
     public void Initialise(int food,  int wood, int stone, int population, int day)
     {
-        UpdateFood(food);
-        UpdateWood(wood);
-        UpdateStone(stone);
+        UpdateResource(ResourceType.Food, food);
+        UpdateResource(ResourceType.Wood, wood);
+        UpdateResource(ResourceType.Stone, stone);
         UpdatePopulation(population);
         UpdateDay(day);
     }
 
-    public void UpdateFood(int newValue)
+    public void UpdateResource(ResourceType _type, int newValue)
     {
-        foodText.text = newValue.ToString();
-    }
-
-    public void UpdateWood(int newValue)
-    {
-        woodText.text = newValue.ToString();
-    }
-
-    public void UpdateStone(int newValue)
-    {
-        stoneText.text = newValue.ToString();
+        switch (_type)
+        {
+            case ResourceType.Food:
+                foodText.text = newValue.ToString();
+                break;
+            case ResourceType.Wood:
+                woodText.text = newValue.ToString();
+                break;
+            case ResourceType.Stone:
+                stoneText.text = newValue.ToString();
+                break;
+            default: break;
+        }
     }
 
     public void UpdatePopulation(int newValue)

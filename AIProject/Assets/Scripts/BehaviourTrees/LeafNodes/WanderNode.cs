@@ -13,8 +13,8 @@ public class WanderNode : Node
         {
             if (agent.GetCellAtLocation() != target && !agent.GetStarving() && !agent.GetFreezing() && !agent.GetHungry() && !agent.GetCold())
             {
+                agent.currentTask = "Wandering";
                 currentState = State.Running;
-                //Debug.Log(agent.gameObject.name + " going to " + target.GetCoordinatesVec());
             }
             else
             {

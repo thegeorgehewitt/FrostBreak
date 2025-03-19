@@ -1,5 +1,7 @@
 using System.Collections;
 using System.Collections.Generic;
+using System.Data;
+using System.Linq;
 using UnityEngine;
 
 //store and update information about what is present on this piece of land (e.g. resource, navigability, fertility, building present)
@@ -7,15 +9,20 @@ public class Land : HexCell
 {
     [SerializeField] private float fertility;
     [SerializeField] public float Fertility { get { return fertility; } private set { fertility = value; } }
-    [SerializeField] public float StoneAbundance { get; private set; }
+    [SerializeField] public float StoneAbundance { get; set; }
     [SerializeField] public float ForageableAbundance { get; private set; }
-    [SerializeField] public bool IsWooded { get; private set; }
+    [SerializeField] public bool IsFarmland { get; private set; }
 
     [Header("References")]
     [SerializeField] private MeshRenderer woodedMesh;
     [SerializeField] private MeshRenderer[] obstacleMeshes;
+    [SerializeField] private GameObject farmAddOn;
+    [SerializeField] private MeshRenderer farmLandMesh;
+    [SerializeField] private MeshRenderer farmBuildingMesh;
+    [SerializeField] private GameObject mineAddOn;
+    [SerializeField] private MeshRenderer[] mineSpentMeshes;
 
-    public override float H => h * (IsWooded? 3f : 1);
+    public override float H => h * ((GetIsWooded() || IsFarmland)? 3f : 1);
     public override float F => g + H;
 
     public void SetFertility(float newFertility)
@@ -35,17 +42,29 @@ public class Land : HexCell
 
     public void UpdateIsWooded(bool _isWooded)
     {
-        IsWooded = _isWooded;
         if (woodedMesh)
         {
-            woodedMesh.enabled = IsWooded;
-            if (IsWooded) woodedMesh.transform.rotation = Quaternion.Euler(woodedMesh.transform.rotation.x, Random.Range(0f,360f), woodedMesh.transform.rotation.z);
+            if (_isWooded)
+            {
+                woodedMesh.transform.rotation = Quaternion.Euler(woodedMesh.transform.rotation.x, Random.Range(0f, 360f), woodedMesh.transform.rotation.z);
+            }
+
+            woodedMesh.enabled = _isWooded;
+        }
+
+        if (_isWooded)
+        {
+            resources = new Dictionary<ResourceType, int> { { ResourceType.Food, 0 }, { ResourceType.Wood, 5 } };
+        }
+        else
+        {
+            resources = new Dictionary<ResourceType, int> { };
         }
     }
 
     public bool GetIsWooded()
     {
-        return IsWooded;
+        return resources.Keys.Contains(ResourceType.Wood);
     }
 
     public override void AddObstacle()
@@ -57,5 +76,43 @@ public class Land : HexCell
             activeMesh.enabled = true;
             activeMesh.transform.rotation = Quaternion.Euler(activeMesh.transform.rotation.x, Random.Range(0f, 360f), activeMesh.transform.rotation.z);
         }
+    }
+
+
+    public void PlaceFarm()
+    {
+        UpdateIsWooded(false);
+        farmAddOn.SetActive(true);
+        farmBuildingMesh.gameObject.SetActive(true);
+        containsBuilding = true;
+        containsObstacle = true;
+        SetUpResources(new Dictionary<ResourceType, int>() { });
+        Fertility = 0f;
+    }
+
+    public void PlaceFarmLand()
+    {
+        if (!CheckNavigable()) return;
+        UpdateIsWooded(false);
+        IsFarmland = true;
+        farmAddOn.SetActive(true);
+        farmLandMesh.enabled = true;
+        fertility = 1f;
+    }
+
+    public void PlaceMine(int stoneQuantity)
+    {
+        UpdateIsWooded(false);
+        mineAddOn.SetActive(true);
+        containsBuilding = true;
+        SetUpResources(new Dictionary<ResourceType, int> { { ResourceType.Stone, stoneQuantity } });
+        Fertility = 0f;
+        StoneAbundance = 0f;
+    }
+
+    public void MineSpent()
+    {
+        foreach(MeshRenderer mesh in mineSpentMeshes)
+            mesh.enabled = true;
     }
 }

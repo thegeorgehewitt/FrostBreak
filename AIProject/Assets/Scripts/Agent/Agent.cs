@@ -8,6 +8,11 @@ using static UnityEngine.GraphicsBuffer;
 //store and update player condition and states (e.g. hunger, rest, warmth)
 public class Agent : MonoBehaviour
 {
+    [Header("Roles and Task")]
+    [SerializeField] private List<Roles> roles;
+    [SerializeField] private ResourceType focusedResource;
+    public string currentTask = "Initialising";
+
     [Header("Needs")]
     [SerializeField] private float hungerDegradeRate = 0.2f;
     [SerializeField] private float hunger;
@@ -19,7 +24,7 @@ public class Agent : MonoBehaviour
     [SerializeField] private float maxTemp = 40;
     private Coroutine warmUpCoroutine = null;
     private bool isWarming;
-    [SerializeField] private NeedBar needBar;
+    [SerializeField] private NeedBar needsBar;
 
     [Header("Pathfinding")]
     [SerializeField] private Mesh pathMesh;
@@ -30,6 +35,7 @@ public class Agent : MonoBehaviour
     [SerializeField] private HexCell end;
     [SerializeField] private LayerMask groundLayer;
     private HexCell target;
+
 
     [SerializeField] public VillageManager villageManager;
 
@@ -44,8 +50,10 @@ public class Agent : MonoBehaviour
 
         hunger = Random.Range(10, maxHunger);
         temp = Random.Range(20, maxTemp);
-        if (needBar) needBar.SetHunger(hunger);
-        if (needBar) needBar.SetTemp(temp);
+        if (needsBar) needsBar.SetHunger(hunger);
+        if (needsBar) needsBar.SetTemp(temp);
+
+        roles = new List<Roles>{ Roles.CollectFood };
     }
 
     private void Awake()
@@ -59,7 +67,7 @@ public class Agent : MonoBehaviour
             needDecayCoroutine = StartCoroutine("DegradeNeeds");
         }
 
-        if (needBar) needBar.SetMaxValues(maxTemp, maxTemp);
+        if (needsBar) needsBar.SetMaxValues(maxTemp, maxTemp);
     }
 
     #endregion
@@ -94,27 +102,28 @@ public class Agent : MonoBehaviour
                             new List<Node>()
                             {
                                 new CheckStarvingNode(),
+                                new SetResourceFoodNode(),
                                 new SelectorNode(
                                         new List<Node>()
                                         {
                                             new SequenceNode(
                                                 new List<Node>
                                                 {
-                                                    new CheckFoodAvailableNode(),
+                                                    new CheckResourceAvailableNode(),
                                                     new GoToCampNode(),
-                                                    new CheckFoodAvailableNode(),
+                                                    new CheckResourceAvailableNode(),
                                                     new EatNode()
                                                 }),
                                             new SequenceNode(
                                                 new List<Node>
                                                 {
-                                                    new CheckFoodCollectableNode(),
-                                                    new GoToFoodNode(),
-                                                    new CheckFoodPresentNode(),
-                                                    new CollectFoodNode(),
+                                                    new CheckResourceCollectableNode(),
+                                                    new GoToResoruceNode(),
+                                                    new CheckResourcePresentNode(),
+                                                    new CollectResourceNode(),
                                                     new EatNode()
                                                 })
-                                        }),
+                                        })
                             }),
                         new SequenceNode( // handle cold
                             new List<Node>()
@@ -127,39 +136,82 @@ public class Agent : MonoBehaviour
                             new List<Node>()
                             {
                                 new CheckHungryNode(),
+                                new SetResourceFoodNode(),
                                 new SelectorNode(
                                         new List<Node>()
                                         {
                                             new SequenceNode(
                                                 new List<Node>
                                                 {
-                                                    new CheckFoodAvailableNode(),
+                                                    new CheckResourceAvailableNode(),
                                                     new GoToCampNode(),
-                                                    new CheckFoodAvailableNode(),
+                                                    new CheckResourceAvailableNode(),
                                                     new EatNode()
                                                 }),
                                             new SequenceNode(
                                                 new List<Node>
                                                 {
-                                                    new CheckFoodCollectableNode(),
-                                                    new GoToFoodNode(),
-                                                    new CheckFoodPresentNode(),
-                                                    new CollectFoodNode(),
+                                                    new CheckResourceCollectableNode(),
+                                                    new GoToResoruceNode(),
+                                                    new CheckResourcePresentNode(),
+                                                    new CollectResourceNode(),
                                                     new EatNode()
                                                 })
-                                        }),
+                                        })
                             }),
-                        new SequenceNode( // forage
+                        new SelectorNode( //fulfill role
                             new List<Node>()
                             {
-                                new InverterNode(
-                                    new CheckSufficientFoodNode()),
-                                new CheckFoodCollectableNode(),
-                                new GoToFoodNode(),
-                                new CheckFoodPresentNode(),
-                                new CollectFoodNode()
+                                new SequenceNode( // collect food
+                                    new List<Node>()
+                                    {
+                                        new CheckCollectFoodRoleNode(),
+                                        new SequenceNode(
+                                            new List<Node>()
+                                            {
+                                                new SetResourceFoodNode(),
+                                                new InverterNode(
+                                                    new CheckSufficientResourcedNode()),
+                                                new CheckResourceCollectableNode(),
+                                                new GoToResoruceNode(),
+                                                new CheckResourcePresentNode(),
+                                                new CollectResourceNode()
+                                            })
+                                    }),
+                                new SequenceNode( // collect wood
+                                    new List<Node>()
+                                    {
+                                        new CheckCollectWoodRoleNode(),
+                                        new SequenceNode(
+                                            new List<Node>()
+                                            {
+                                                new SetResourceWoodNode(),
+                                                new InverterNode(
+                                                    new CheckSufficientResourcedNode()),
+                                                new CheckResourceCollectableNode(),
+                                                new GoToResoruceNode(),
+                                                new CheckResourcePresentNode(),
+                                                new CollectResourceNode()
+                                            })
+                                    }),
+                                new SequenceNode( // collect stone
+                                    new List<Node>()
+                                    {
+                                        new CheckCollectStoneRoleNode(),
+                                        new SequenceNode(
+                                            new List<Node>()
+                                            {
+                                                new SetResourceStoneNode(),
+                                                new InverterNode(
+                                                    new CheckSufficientResourcedNode()),
+                                                new CheckResourceCollectableNode(),
+                                                new GoToResoruceNode(),
+                                                new CheckResourcePresentNode(),
+                                                new CollectResourceNode()
+                                            })
+                                    })
                             }),
-                        new WanderNode()
+                        new WanderNode() // default behavior
                     })
                 );
         }
@@ -182,8 +234,8 @@ public class Agent : MonoBehaviour
 
         hunger = Mathf.Clamp(hunger - hungerDegradeRate, 0, 100);
         if (GetCellAtLocation() != GameManager.instance.GetGrid().GetCampfireCell()) temp = Mathf.Clamp(temp - tempDegradeRate, 0, 100);
-        if(needBar) needBar.SetHunger(hunger);
-        if (needBar) needBar.SetTemp(temp);
+        if(needsBar) needsBar.SetHunger(hunger);
+        if (needsBar) needsBar.SetTemp(temp);
 
         if (hunger <= 0 || temp <= 0)
         {
@@ -208,8 +260,7 @@ public class Agent : MonoBehaviour
     public void Eat()
     {
         hunger = Mathf.Clamp(hunger + 5f, 0, 100);
-        if (needBar) needBar.SetHunger(hunger);
-        //Debug.Log(gameObject.name + " ate");
+        if (needsBar) needsBar.SetHunger(hunger);
     }
 
     public bool WarmedUp()
@@ -223,7 +274,6 @@ public class Agent : MonoBehaviour
             }
             return false;
         }
-        //Debug.Log(gameObject.name + " Is warmed");
         return true;
     }
 
@@ -233,9 +283,32 @@ public class Agent : MonoBehaviour
         isWarming = true;
         yield return new WaitForSeconds(1.0f);
         temp = Mathf.Clamp(temp + 1, 0, 100);
-        if (needBar) needBar.SetTemp(temp);
-        //Debug.Log(gameObject.name + " Increased warmth");
+        if (needsBar) needsBar.SetTemp(temp);
         isWarming = false;
+    }
+
+    #endregion
+
+    #region Roles and Tasks
+
+    public List<Roles> GetRoles()
+    {
+        return roles;
+    }
+
+    public void SetRoles(List<Roles> _roles)
+    {
+        roles = _roles;
+    }
+
+    public void SetResource(ResourceType _resource)
+    {
+        focusedResource = _resource;
+    }
+
+    public ResourceType GetFocusedResource()
+    {
+        return focusedResource;
     }
 
     #endregion

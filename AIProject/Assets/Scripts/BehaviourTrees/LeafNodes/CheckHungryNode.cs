@@ -7,15 +7,15 @@ public class CheckHungryNode : Node
 
     public override State Process(Agent agent)
     {
+        agent.currentTask = "Checking if hungry";
+
         if (agent.GetHungry())
         {
-            //Debug.Log(agent.gameObject.name + " Get Hungry: true");
             currentState = State.Success;
             return currentState;
         }
         else
         {
-            //Debug.Log(agent.gameObject.name + " Get Hungry: false");
             currentState = State.Failure;
             return currentState;
         }

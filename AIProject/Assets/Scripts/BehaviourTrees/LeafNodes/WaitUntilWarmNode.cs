@@ -11,6 +11,7 @@ public class WaitUntilWarmNode : Node
         }
         else
         {
+            agent.currentTask = "Warming up";
             return State.Running;
         }
     }

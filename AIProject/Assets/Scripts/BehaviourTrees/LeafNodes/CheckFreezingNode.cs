@@ -7,6 +7,8 @@ public class CheckFreezingNode : Node
 
     public override State Process(Agent agent)
     {
+        agent.currentTask = "Checking if freezing";
+
         if (agent.GetFreezing())
         {
             //Debug.Log(agent.gameObject.name + " Get Freezing: true");

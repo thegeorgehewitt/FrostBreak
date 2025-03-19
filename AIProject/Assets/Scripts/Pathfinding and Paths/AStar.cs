@@ -100,7 +100,7 @@ public class AStar : MonoBehaviour
     }
 
     // distance to end (straight line)
-    private static int GetEstimatedPathcost(HexCell current, HexCell end)
+    public static int GetEstimatedPathcost(HexCell current, HexCell end)
     {
         return (int)Vector3.Distance(current.transform.position, end.transform.position);
     }

@@ -7,6 +7,7 @@ public class StorageDisplay : MonoBehaviour
 {
     // reference to store objects
     [SerializeField] private List<MeshRenderer> objects;
+    [SerializeField] public ResourceType resoureType;
 
     public void Initialise()
     {

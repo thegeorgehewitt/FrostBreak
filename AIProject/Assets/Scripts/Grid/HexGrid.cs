@@ -1,16 +1,13 @@
 using System.Collections.Generic;
 using System.Linq;
 using TMPro;
-using Unity.AI.Navigation;
-using Unity.VisualScripting;
 using UnityEngine;
-using UnityEngine.UI;
 
 public class HexGrid : MonoBehaviour
 {
     // define size of grid
-    private int height = 20;
-    private int width = 20;
+    private readonly int height = 20;
+    private readonly int width = 20;
 
     [Header("HexCell")]
     [SerializeField] private HexCell cellPrefab;
@@ -96,8 +93,8 @@ public class HexGrid : MonoBehaviour
         if (cell.GetCoordinatesVec() == new Vector3(0,0,0))
         {
             campCell = cell;
-            cell.SetCampfire();
             Instantiate<GameObject>(storePrefab, cell.transform);
+            cell.SetCampfire();
             cell.Initialise();
             land.SetFertility(0f);
         }
@@ -110,19 +107,15 @@ public class HexGrid : MonoBehaviour
             }
             else if (Random.Range(0, 100) < (Mathf.Clamp01(woodsAbundance) * 80))
             {
+                land.SetUpResources(new Dictionary<ResourceType, int> { { ResourceType.Wood, 5 } , { ResourceType.Food, 0 } });
                 land.UpdateIsWooded(true);
                 land.SetFertility(Random.Range(0, Mathf.Clamp01(landFertility) * 50) / 100f);
+                if (land.Fertility > 0.1)
+                {
+                    land.UpdateResource(ResourceType.Food, 1);
+                }
             }
-            else if (Random.Range(0, 100) < (Mathf.Clamp01(foodAbundance) * 50))
-            {
-                cell.ChangeFood(1);
-                land.SetFertility(Random.Range(0, Mathf.Clamp01(landFertility) * 50) /100f);
-            }
-            else
-            {
-                land.SetFertility(Random.Range(0, Mathf.Clamp01(landFertility) * 50)/100f);
-
-            }
+            land.StoneAbundance = 0.5f;
         }
     }
 
@@ -130,11 +123,11 @@ public class HexGrid : MonoBehaviour
 
     public void UpdateResource()
     {
-        foreach (Land cell in cellDictionary.Values)
+        foreach (Land land in cellDictionary.Values)
         {
-            if (Random.Range(0, 100) < Mathf.Clamp01(cell.Fertility)*100 && cell.CheckNavigable())
+            if (Random.Range(0, 100)/100 < Mathf.Clamp01(land.Fertility) && land.CheckNavigable())
             {
-                cell.ChangeFood(Random.Range(0, 3));
+                land.UpdateResource(ResourceType.Food, Random.Range(0, 3));
             }
         }
     }
@@ -154,16 +147,7 @@ public class HexGrid : MonoBehaviour
             // check dictionary for hex cell with this coordinate
             if (cellDictionary.ContainsKey(neighbourPosition) && cellDictionary[neighbourPosition].CheckNavigable())
             {
-                //Debug.Log("Cell at " + neighbourPosition + " is navigable");
                 neighbours.Add(cellDictionary[neighbourPosition]);
-            }
-            else if(cellDictionary.ContainsKey(neighbourPosition))
-            {
-                //Debug.Log("Cell at " + neighbourPosition + " is not navigable");
-            }
-            else
-            {
-                //Debug.Log("No cell found at " + neighbourPosition);
             }
         }
 
@@ -176,34 +160,34 @@ public class HexGrid : MonoBehaviour
     }
 
     // return closest cell with food value above 0
-    public HexCell FindClosestFood(HexCell start)
+    public HexCell FindClosestResource(HexCell start, ResourceType type)
     { 
         if (start == null) { return null; }
 
-        List<HexCell> foodCells = new List<HexCell>();
+        List<HexCell> resourceCells = new List<HexCell>();
 
         for (int i = 0; i < cellDictionary.Count; i++)
         {
-            if (cellDictionary.ElementAt(i).Value.HasFood())
+            if (cellDictionary.ElementAt(i).Value.HasResource(type))
             {
-                foodCells.Add(cellDictionary.ElementAt(i).Value);
+                resourceCells.Add(cellDictionary.ElementAt(i).Value);
             }
         }
 
-        if (foodCells.Count == 0) { return null; }
+        if (resourceCells.Count == 0) { return null; }
 
-        float closestDist = Vector3.Distance(foodCells[0].transform.position, start.transform.position);
-        HexCell closestFood = foodCells[0];
-        for (int i = 1; i < foodCells.Count; i++)
+        float closestDist = Vector3.Distance(resourceCells[0].transform.position, start.transform.position);
+        HexCell closestResource = resourceCells[0];
+        for (int i = 1; i < resourceCells.Count; i++)
         {
-            if (Vector3.Distance(foodCells[i].transform.position, start.transform.position) < closestDist)
+            if (Vector3.Distance(resourceCells[i].transform.position, start.transform.position) < closestDist)
             {
-                closestDist = Vector3.Distance(foodCells[i].transform.position, start.transform.position);
-                closestFood = foodCells[i];
+                closestDist = Vector3.Distance(resourceCells[i].transform.position, start.transform.position);
+                closestResource = resourceCells[i];
             }
         }
 
-        return closestFood;
+        return closestResource;
     }
 
     // return a random cell which is navigable
@@ -213,7 +197,166 @@ public class HexGrid : MonoBehaviour
         while(true)
         {
             navigablCell = cellDictionary.ElementAt(Random.Range(0, cellDictionary.Count - 1)).Value;
-            if (navigablCell != null) { return navigablCell; }
+            if (navigablCell != null && navigablCell.CheckNavigable()) { return navigablCell; }
+        }
+    }
+
+    public void PlaceFarm()
+    {
+        List<Land> potentialCells = new List<Land>();
+        List<float> cellValues = new List<float>();
+
+        foreach (HexCell cell in cellDictionary.Values)
+        {
+            if (cell.CheckNavigable() && cell is Land)
+            {
+                potentialCells.Add(cell as Land);
+                cellValues.Add(0);
+
+                List<HexCell> neighbours = GetNeighbours(cell);
+
+                foreach (HexCell neighbour in neighbours)
+                {
+                    if (neighbour is Land && !(neighbour as Land).IsFarmland)
+                    {
+                        cellValues[potentialCells.IndexOf(cell as Land)]++;
+                        if (!(neighbour as Land).GetIsWooded())
+                        {
+                            cellValues[potentialCells.IndexOf(cell as Land)]++;
+                        }
+                    }
+                }
+
+                if (cellValues[potentialCells.IndexOf(cell as Land)] == 0)
+                {
+                    cellValues.RemoveAt(cellValues.Count - 1);
+                    potentialCells.RemoveAt(potentialCells.Count - 1);
+                    continue;
+                }
+
+                float distance = AStar.GetEstimatedPathcost(cell, campCell);
+
+                if (distance < 3)
+                {
+                    cellValues.RemoveAt(cellValues.Count - 1);
+                    potentialCells.RemoveAt(potentialCells.Count - 1);
+                    continue;
+                }
+
+                if (distance < 30)
+                {
+                    cellValues[potentialCells.IndexOf(cell as Land)] += ((30 - distance)/4);
+                }
+            }
+        }
+
+        if (potentialCells.Count > 0)
+        {
+            for (int i = (int)Mathf.Ceil(cellValues.Max()); i > 0; i--)
+            {
+                if (cellValues.Contains(i))
+                {
+                    int cellIndex = cellValues.IndexOf(i);
+
+                    potentialCells[cellIndex].PlaceFarm();
+
+                    foreach (Vector3Int direction in neighbourDirections)
+                    {
+                        // create new position with direction offset vector
+                        Vector3 neighbourPosition = potentialCells[cellIndex].GetCoordinatesVec() + direction;
+                        // check dictionary for hex cell with this coordinate
+                        if (cellDictionary.ContainsKey(neighbourPosition) && cellDictionary[neighbourPosition].CheckNavigable() && cellDictionary[neighbourPosition] is Land)
+                        {
+                            cellDictionary[neighbourPosition].SetUpResources(new Dictionary<ResourceType, int>() { { ResourceType.Food, 0 } });
+                            (cellDictionary[neighbourPosition] as Land).PlaceFarmLand();
+                        }
+                    }
+
+                    break;
+                }
+            }
+        }
+    }
+
+    public void PlaceMine()
+    {
+        List<Land> potentialCells = new List<Land>();
+        List<float> cellValues = new List<float>();
+        float stoneQuantity = 0;
+
+        foreach (HexCell cell in cellDictionary.Values)
+        {
+            if (cell.CheckNavigable() && cell is Land && !(cell as Land).IsFarmland)
+            {
+                potentialCells.Add(cell as Land);
+                cellValues.Add(0);
+
+                cellValues[potentialCells.IndexOf(cell as Land)] += (cell as Land).StoneAbundance;
+
+                List<HexCell> neighbours = GetNeighbours(cell);
+
+                foreach (HexCell neighbour in neighbours)
+                {
+                    if (neighbour is Land && (neighbour as Land).StoneAbundance > 0)
+                    {
+                        cellValues[potentialCells.IndexOf(cell as Land)] += (neighbour as Land).StoneAbundance;
+                        if (!(neighbour as Land).GetIsWooded())
+                        {
+                            cellValues[potentialCells.IndexOf(cell as Land)]++;
+                        }
+                    }
+                }
+
+                if (cellValues[potentialCells.IndexOf(cell as Land)] == 0)
+                {
+                    cellValues.RemoveAt(cellValues.Count - 1);
+                    potentialCells.RemoveAt(potentialCells.Count - 1);
+                    continue;
+                }
+
+                float distance = AStar.GetEstimatedPathcost(cell, campCell);
+
+                if (distance < 3)
+                {
+                    cellValues.RemoveAt(cellValues.Count - 1);
+                    potentialCells.RemoveAt(potentialCells.Count - 1);
+                    continue;
+                }
+
+                if (distance < 30)
+                {
+                    cellValues[potentialCells.IndexOf(cell as Land)] += ((30 - distance) / 4);
+                }
+            }
+        }
+
+        if (potentialCells.Count > 0)
+        {
+            for (int i = (int)Mathf.Ceil(cellValues.Max()); i > 0; i--)
+            {
+                if (cellValues.Contains(i))
+                {
+                    int cellIndex = cellValues.IndexOf(i);
+
+                    stoneQuantity += potentialCells[cellIndex].StoneAbundance * 5;
+
+                    foreach (Vector3Int direction in neighbourDirections)
+                    {
+                        // create new position with direction offset vector
+                        Vector3 neighbourPosition = potentialCells[cellIndex].GetCoordinatesVec() + direction;
+                        // check dictionary for hex cell with this coordinate
+                        if (cellDictionary.ContainsKey(neighbourPosition) && cellDictionary[neighbourPosition] is Land)
+                        {
+                            stoneQuantity += (cellDictionary[neighbourPosition] as Land).StoneAbundance * 5;
+                            (cellDictionary[neighbourPosition] as Land).StoneAbundance = 0f;
+                        }
+                    }
+
+                    potentialCells[cellIndex].PlaceMine((int)stoneQuantity);
+
+                    break;
+                }
+            }
         }
     }
 

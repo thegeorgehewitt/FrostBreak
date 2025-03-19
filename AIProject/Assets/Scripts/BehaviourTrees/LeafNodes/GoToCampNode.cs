@@ -11,8 +11,8 @@ public class GoToCampNode : Node
         {
             if (agent.GetCellAtLocation() != agent.villageManager.GetGrid().GetCampfireCell())
             {
+                agent.currentTask = "Going to Camp";
                 currentState = State.Running;
-                //Debug.Log(agent.gameObject.name + " going to camp");
             }
             else
             {

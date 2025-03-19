@@ -2581,7 +2581,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: dd2fb17f4092f0d45a532c2b66c7b446, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  duration: 0.25
+  tileDuration: 1
 --- !u!65 &4305199443391395261
 BoxCollider:
   m_ObjectHideFlags: 0
@@ -2615,13 +2615,16 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 7f3b06773d9813247abe92e9bc4dbb7a, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
+  roles: 
+  focusedResource: 0
+  currentTask: Initialising
   hungerDegradeRate: 0.5
   hunger: 50
   maxHunger: 50
   tempDegradeRate: 0.5
   temp: 40
   maxTemp: 40
-  needBar: {fileID: 0}
+  needsBar: {fileID: 283359164631787676}
   pathMesh: {fileID: 1477051960566787356, guid: a66918ec762f8534bbee073776d9fdb4, type: 3}
   spline: {fileID: 0}
   finalPath: []
@@ -3034,6 +3037,17 @@ PrefabInstance:
     m_AddedGameObjects: []
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: a37c6dd1415982f468431f52690b7303, type: 3}
+--- !u!114 &283359164631787676 stripped
+MonoBehaviour:
+  m_CorrespondingSourceObject: {fileID: 3558270920802550036, guid: a37c6dd1415982f468431f52690b7303, type: 3}
+  m_PrefabInstance: {fileID: 3643189054024149384}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3c161a60b881e1943ad8dc502ac4d6aa, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
 --- !u!224 &7045892735555968201 stripped
 RectTransform:
   m_CorrespondingSourceObject: {fileID: 6000834541917500737, guid: a37c6dd1415982f468431f52690b7303, type: 3}

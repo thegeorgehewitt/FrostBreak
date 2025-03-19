@@ -1,13 +1,11 @@
 using System.Collections;
 using System.Collections.Generic;
-using Unity.VisualScripting;
+using System.Linq;
 using UnityEngine;
 
 // base hex cell class
 public class HexCell : MonoBehaviour
 {
-    public HexCellProfile cellProfile;
-
     // variables relating to pathfinding
     [Header("Pathfinding")]
     [SerializeField] protected HexCoordinates coordinates;
@@ -15,21 +13,23 @@ public class HexCell : MonoBehaviour
     [SerializeField] public float h;
     [SerializeField] public virtual float H => h;
     [SerializeField] public virtual float F => g + h;
-    [SerializeField] private bool containsObstacle;
+    [SerializeField] protected bool containsObstacle;
 
     // variables to track buidling present
     [Header("Buildings")]
-    [SerializeField] private bool containsBuilding = false;
+    [SerializeField] protected bool containsBuilding = false;
     [SerializeField] private bool isCampfire;
 
     // variables for resource and display of resource
     [Header("Resources")]
-    [SerializeField] private int food;
-    [SerializeField] private int wood;
-    [SerializeField] private int stone;
-    [SerializeField] public StorageDisplay store;
-    [SerializeField] private Mesh foodMesh;
-    [SerializeField] private Mesh noFoodMesh;
+    [SerializeField] protected Dictionary<ResourceType, int> resources = new Dictionary<ResourceType, int>();
+    [SerializeField] public StorageDisplay foodStore;
+    [SerializeField] public StorageDisplay woodStore;
+    [SerializeField] public StorageDisplay stoneStore;
+    [SerializeField] private Mesh resourceMesh;
+    [SerializeField] private Mesh noResourceMesh;
+
+    [SerializeField] private LayerMask agentLayer;
 
     #region setup
 
@@ -37,13 +37,13 @@ public class HexCell : MonoBehaviour
     {
         if (isCampfire)
         {
-            store = GetComponentInChildren<StorageDisplay>();
+            StorageDisplay[] stores = GetComponentsInChildren<StorageDisplay>();
+
+            foodStore = stores.FirstOrDefault(display => display.resoureType == ResourceType.Food);
+            woodStore = stores.FirstOrDefault(display => display.resoureType == ResourceType.Wood);
+            stoneStore = stores.FirstOrDefault(display => display.resoureType == ResourceType.Stone);
             return;
         }
-
-        food = cellProfile.startingFood;
-        wood = cellProfile.startingWood;
-        stone = cellProfile.startingStone;
     }
 
     #endregion
@@ -78,14 +78,20 @@ public class HexCell : MonoBehaviour
         this.h = h;
     }
 
+    public bool CheckNavigable()
+    {
+        return /*!containsBuilding &&*/ !containsObstacle;
+    }
+
+    public virtual void AddObstacle()
+    {
+        containsObstacle = true;
+    }
+
     #endregion
 
     #region state
 
-    public bool CheckNavigable()
-    {
-        return !containsBuilding && !containsObstacle;
-    }
 
     public bool IsCampfire()
     {
@@ -99,32 +105,22 @@ public class HexCell : MonoBehaviour
         Initialise();
     }
 
-    public virtual void AddObstacle()
+    public void SetUpResources(Dictionary<ResourceType, int> _resources)
     {
-        containsObstacle = true;
-    }
+        resources = _resources;
 
-    public bool HasFood()
-    {
-        return food > 0;
-    }
+        if (resources.Count() > 0)
+        {
+            UpdateMesh(resourceMesh);
 
-    // update food parameter and storage object visibility
-    public void ChangeFood(int change)
-    {
-        if (food == 0 && change > 0)
-        {
-            food += change;
-            UpdateMesh(foodMesh);
-        }
-        else if (food + change <= 0)
-        {
-            food = 0;
-            UpdateMesh(noFoodMesh);
+            if (_resources.ContainsKey(ResourceType.Wood) && this is Land)
+            {
+                (this as Land).UpdateIsWooded(false);
+            }
         }
         else
         {
-            food += change;
+            UpdateMesh(noResourceMesh);
         }
     }
 
@@ -134,9 +130,80 @@ public class HexCell : MonoBehaviour
         GetComponent<MeshFilter>().mesh = mesh;
     }
 
-    public StorageDisplay GetStore()
+    public StorageDisplay GetStore(ResourceType type)
     {
-        return store;
+        switch(type)
+        {
+            case ResourceType.Food:
+                return foodStore;
+            case ResourceType.Wood:
+                return woodStore;
+            case ResourceType.Stone:
+                return stoneStore;
+            default:
+                return null;
+        }
+    }
+
+    public List<ResourceType> GetResourceTypes()
+    {
+        return resources.Keys.ToList();
+    }
+
+    public int GetResourceCount(ResourceType resourceType)
+    {
+        if (resources.ContainsKey(resourceType))
+        {
+            return resources[resourceType];
+        }
+
+        return 0;
+    }
+
+    public bool HasResource(ResourceType resourceType)
+    {
+        return (resources.ContainsKey(resourceType) && resources[resourceType] > 0);
+    }
+
+    public void UpdateResource(ResourceType resourceType, int change)
+    {
+        if (resources.ContainsKey(resourceType))
+        {
+            resources[resourceType] += change;
+        }
+        else if (change > 0)
+        {
+            resources.Add(resourceType, change);
+
+            if (resourceType == ResourceType.Wood)
+            {
+                (this as Land).UpdateIsWooded(true);
+            }
+        }
+        else return;
+
+        if (resources[resourceType] > 0)
+        {
+            UpdateMesh(resourceMesh);
+        }
+        else
+        {
+            resources.Remove(resourceType);
+
+            if (resources.Count > 0)
+            {
+                UpdateMesh(noResourceMesh);
+            }
+            
+            if (resourceType == ResourceType.Wood)
+            {
+                (this as Land).UpdateIsWooded(false);
+            }
+            if (resourceType == ResourceType.Stone)
+            {
+                (this as Land).MineSpent();
+            }
+        }
     }
 
     #endregion

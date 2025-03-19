@@ -6,7 +6,7 @@ using UnityEngine;
 // class to manage time of day/time related changes
 public class TimeManager : MonoBehaviour
 {
-    [SerializeField] private float timeSpeed = 0.5f;
+    [SerializeField] private float timeSpeed = 2f;
     private float timeElapsed;
 
     #region setup
