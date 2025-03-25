@@ -6,7 +6,7 @@ using UnityEngine;
 public class HexGrid : MonoBehaviour
 {
     // define size of grid
-    private readonly int height = 20;
+    private readonly int height = 30;
     private readonly int width = 20;
 
     [Header("HexCell")]
@@ -23,6 +23,7 @@ public class HexGrid : MonoBehaviour
     [SerializeField] private float landFertility = 60;
     
     private HexCell campCell;
+    private List<VillageManager> villages;
 
     // canvas for drawing coordinates
     private Canvas gridCanvas;
@@ -46,6 +47,10 @@ public class HexGrid : MonoBehaviour
     // create the grid
     public void Initialise()
     {
+        //foreach(VillageManager village in villages)
+        //{
+        //    //Vector3 randomCoordinates = new Vector3(Random.Range(-Mathf.Min(height, width), );
+        //}
         gridCanvas = GetComponentInChildren<Canvas>();
 
         for (int z = 0; z < height; z++)
@@ -71,31 +76,29 @@ public class HexGrid : MonoBehaviour
         position.z = z * (HexMetrics.outerRadius * 1.5f);
 
         // create land hex cell game object and position correctly
-        HexCell cell;
         Land land = Instantiate<Land>(landPrefab);
-        cell = land;
-        cell.transform.SetParent(transform, false);
-        cell.transform.localPosition = position;
-        cell.SetCoordinates(HexCoordinates.FromOffsetCoordinates(x, z));
-        cell.gameObject.name = ("Cell " + cell.GetCoordinatesVec());
+        land.transform.SetParent(transform, false);
+        land.transform.localPosition = position;
+        land.SetCoordinates(HexCoordinates.FromOffsetCoordinates(x, z));
+        land.gameObject.name = ("Cell " + land.GetCoordinatesVec());
 
         // create UI for grid coordinates
         TMP_Text label = Instantiate<TMP_Text>(cellLabelPrefab);
-        label.name = ("Label " + cell.GetCoordinatesVec());
+        label.name = ("Label " + land.GetCoordinatesVec());
         label.rectTransform.SetParent(gridCanvas.transform, false);
         label.rectTransform.anchoredPosition = new Vector2(position.x, position.z);
-        label.text = cell.GetCoordinates().ToStringOnSeperateLines();
+        label.text = land.GetCoordinates().ToStringOnSeperateLines();
 
         // record in dictionary
-        cellDictionary.Add(cell.GetCoordinatesVec(), cell);
+        cellDictionary.Add(land.GetCoordinatesVec(), land);
 
         // set cell states (campfire, obstacle, wooded, food)
-        if (cell.GetCoordinatesVec() == new Vector3(0,0,0))
+        if (land.GetCoordinatesVec() == new Vector3(0,0,0))
         {
-            campCell = cell;
-            Instantiate<GameObject>(storePrefab, cell.transform);
-            cell.SetCampfire();
-            cell.Initialise();
+            campCell = land;
+            Instantiate<GameObject>(storePrefab, land.transform);
+            land.SetCampfire();
+            land.Initialise();
             land.SetFertility(0f);
         }
         else
@@ -119,6 +122,11 @@ public class HexGrid : MonoBehaviour
         }
     }
 
+    private void InitialiseCell()
+    {
+        //foreach (HexCell )
+    }
+
     #endregion
 
     public void UpdateResource()
@@ -129,6 +137,14 @@ public class HexGrid : MonoBehaviour
             {
                 land.UpdateResource(ResourceType.Food, Random.Range(0, 3));
             }
+        }
+    }
+
+    public void ProgressTime()
+    {
+        foreach (Land land in cellDictionary.Values)
+        {
+            land.ProgressTime();
         }
     }
 
@@ -208,7 +224,7 @@ public class HexGrid : MonoBehaviour
 
         foreach (HexCell cell in cellDictionary.Values)
         {
-            if (cell.CheckNavigable() && cell is Land)
+            if (cell.CheckNavigable() && cell.BuildBlocked() && cell is Land)
             {
                 potentialCells.Add(cell as Land);
                 cellValues.Add(0);
@@ -217,7 +233,7 @@ public class HexGrid : MonoBehaviour
 
                 foreach (HexCell neighbour in neighbours)
                 {
-                    if (neighbour is Land && !(neighbour as Land).IsFarmland)
+                    if (neighbour is Land && !(neighbour as Land).IsFarmland && !(neighbour as Land).BuildBlocked())
                     {
                         cellValues[potentialCells.IndexOf(cell as Land)]++;
                         if (!(neighbour as Land).GetIsWooded())
@@ -265,7 +281,7 @@ public class HexGrid : MonoBehaviour
                         // create new position with direction offset vector
                         Vector3 neighbourPosition = potentialCells[cellIndex].GetCoordinatesVec() + direction;
                         // check dictionary for hex cell with this coordinate
-                        if (cellDictionary.ContainsKey(neighbourPosition) && cellDictionary[neighbourPosition].CheckNavigable() && cellDictionary[neighbourPosition] is Land)
+                        if (cellDictionary.ContainsKey(neighbourPosition) && cellDictionary[neighbourPosition].CheckNavigable() && cellDictionary[neighbourPosition] is Land && !(cellDictionary[neighbourPosition] as Land).BuildBlocked())
                         {
                             cellDictionary[neighbourPosition].SetUpResources(new Dictionary<ResourceType, int>() { { ResourceType.Food, 0 } });
                             (cellDictionary[neighbourPosition] as Land).PlaceFarmLand();
@@ -286,7 +302,7 @@ public class HexGrid : MonoBehaviour
 
         foreach (HexCell cell in cellDictionary.Values)
         {
-            if (cell.CheckNavigable() && cell is Land && !(cell as Land).IsFarmland)
+            if (!cell.BuildBlocked() && cell is Land && !(cell as Land).IsFarmland)
             {
                 potentialCells.Add(cell as Land);
                 cellValues.Add(0);
@@ -358,6 +374,64 @@ public class HexGrid : MonoBehaviour
                 }
             }
         }
+    }
+
+    public Land PlaceHouse(VillageManager manager)
+    {
+        List<Land> potentialCells = new List<Land>();
+        List<float> cellValues = new List<float>();
+
+        foreach (HexCell cell in cellDictionary.Values)
+        {
+            if (!cell.BuildBlocked() && cell is Land)
+            {
+                potentialCells.Add(cell as Land);
+                cellValues.Add(0);
+
+                if (!(cell as Land).GetIsWooded())
+                {
+                    cellValues[potentialCells.IndexOf(cell as Land)] += 5;
+                }
+
+                float distance = AStar.GetEstimatedPathcost(cell, campCell);
+
+                if (distance < 3)
+                {
+                    cellValues.RemoveAt(cellValues.Count - 1);
+                    potentialCells.RemoveAt(potentialCells.Count - 1);
+                    continue;
+                }
+
+                if (distance < 30)
+                {
+                    cellValues[potentialCells.IndexOf(cell as Land)] += ((30 - distance) / 4);
+                }
+            }
+        }
+
+        if (potentialCells.Count > 0)
+        {
+            for (int i = (int)Mathf.Ceil(cellValues.Max()); i > 0; i--)
+            {
+                if (cellValues.Contains(i))
+                {
+                    int cellIndex = cellValues.IndexOf(i);
+
+                    potentialCells[cellIndex].PlaceHouse();
+
+                    potentialCells[cellIndex].SetManager(manager);
+
+                    return potentialCells[cellIndex];
+                }
+            }
+        }
+
+        return null;
+    }
+
+    public void UpgradeHouse(Land house)
+    {
+        house.UpgradeHouse();
     }
 
     #endregion

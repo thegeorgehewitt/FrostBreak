@@ -8,6 +8,7 @@ public class TimeManager : MonoBehaviour
 {
     [SerializeField] private float timeSpeed = 2f;
     private float timeElapsed;
+    private int incrementsPassed = 0;
 
     #region setup
     // subscribe to events for state change
@@ -34,14 +35,30 @@ public class TimeManager : MonoBehaviour
     void Update()
     {
         timeElapsed += Time.deltaTime * timeSpeed;
-        if (timeElapsed >= 24f) // Time passed a full hour
+        if (timeElapsed >= 6f) // Time passed a full hour (6 seconds)
         {
-            AdvanceTime();
-            GameManager.instance.IncrementDay();
+            timeElapsed = 0;
+            incrementsPassed++;
+            AdvanceTimeHour();
+            if (incrementsPassed == 24) // full day
+            {
+                AdvanceTimeDay();
+                GameManager.instance.IncrementDay();
+                incrementsPassed = 0;
+            }
         }
     }
 
-    void AdvanceTime()
+    void AdvanceTimeHour()
+    {
+        // update time0based actions
+        if (GameManager.instance.GetGrid())
+        {
+            GameManager.instance.GetGrid().ProgressTime();
+        }
+    }
+
+    void AdvanceTimeDay()
     {
         // update environmental factors (e.g., temperature, weather)
         UpdateEnvironment();

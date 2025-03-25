@@ -2628,6 +2628,8 @@ MonoBehaviour:
   foodForGrowth: 8
   resourceForFarm: {fileID: 11400000, guid: 831ba216e481a9f419c51a9939f83e2e, type: 2}
   resourceForMine: {fileID: 11400000, guid: cc10610b82a947d4092f7993c91188ba, type: 2}
+  resourceForHouse: {fileID: 11400000, guid: bcf3a20dd97782342b1f0c6461a5a677, type: 2}
+  resourceForHouseUpgrade: {fileID: 11400000, guid: 45653961722e49948a2dc11aa26646eb, type: 2}
   canvas: {fileID: 1484463723}
 --- !u!4 &2116625442
 Transform:

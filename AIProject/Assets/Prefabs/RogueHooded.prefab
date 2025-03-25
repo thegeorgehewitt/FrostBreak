@@ -2518,6 +2518,7 @@ GameObject:
   - component: {fileID: 8645146124637680191}
   - component: {fileID: 4305199443391395261}
   - component: {fileID: 5483955593582965112}
+  - component: {fileID: -7498718755677538635}
   m_Layer: 0
   m_Name: RogueHooded
   m_TagString: Untagged
@@ -2624,6 +2625,9 @@ MonoBehaviour:
   tempDegradeRate: 0.5
   temp: 40
   maxTemp: 40
+  restDegradeRate: 0.2
+  rest: 0
+  maxRest: 50
   needsBar: {fileID: 283359164631787676}
   pathMesh: {fileID: 1477051960566787356, guid: a66918ec762f8534bbee073776d9fdb4, type: 3}
   spline: {fileID: 0}
@@ -2634,6 +2638,33 @@ MonoBehaviour:
     serializedVersion: 2
     m_Bits: 64
   villageManager: {fileID: 0}
+--- !u!54 &-7498718755677538635
+Rigidbody:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8828731458276975410}
+  serializedVersion: 4
+  m_Mass: 1
+  m_Drag: 0
+  m_AngularDrag: 0
+  m_CenterOfMass: {x: 0, y: 0, z: 0}
+  m_InertiaTensor: {x: 1, y: 1, z: 1}
+  m_InertiaRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ImplicitCom: 1
+  m_ImplicitTensor: 1
+  m_UseGravity: 1
+  m_IsKinematic: 1
+  m_Interpolate: 0
+  m_Constraints: 0
+  m_CollisionDetection: 1
 --- !u!1 &8944282069409863634
 GameObject:
   m_ObjectHideFlags: 0

@@ -22,4 +22,16 @@ public static class ListExtensions
 
         return list;
     }
+
+    // function to remove invalid list items
+    public static List<T> ValidateList<T>(List<T> list)
+    {
+        foreach (T item in list)
+        {
+            if (item == null)
+                list.Remove(item);
+        }
+
+        return list;
+    }
 }

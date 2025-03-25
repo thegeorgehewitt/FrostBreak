@@ -29,6 +29,16 @@ public class HexCell : MonoBehaviour
     [SerializeField] private Mesh resourceMesh;
     [SerializeField] private Mesh noResourceMesh;
 
+    // variables for agents use of cells
+    [Header("Cell Use")]
+    protected int restRating;
+    protected int restCapacity;
+    protected int heatRating;
+    [SerializeField] protected bool isTrackingAgents = false;
+    [SerializeField] private List<Agent> agentsPresent;
+
+    [SerializeField] VillageManager villageManager = null;
+
     [SerializeField] private LayerMask agentLayer;
 
     #region setup
@@ -37,6 +47,10 @@ public class HexCell : MonoBehaviour
     {
         if (isCampfire)
         {
+            restRating = 1;
+            restCapacity = 10;
+            heatRating = 5;
+
             StorageDisplay[] stores = GetComponentsInChildren<StorageDisplay>();
 
             foodStore = stores.FirstOrDefault(display => display.resoureType == ResourceType.Food);
@@ -80,7 +94,12 @@ public class HexCell : MonoBehaviour
 
     public bool CheckNavigable()
     {
-        return /*!containsBuilding &&*/ !containsObstacle;
+        return !containsObstacle;
+    }
+
+    public virtual bool BuildBlocked()
+    {
+        return containsBuilding || containsObstacle;
     }
 
     public virtual void AddObstacle()
@@ -92,6 +111,15 @@ public class HexCell : MonoBehaviour
 
     #region state
 
+    public bool CanHeat()
+    {
+        return heatRating > 0;
+    }
+
+    public bool CanRest()
+    {
+        return restRating > 0;
+    }
 
     public bool IsCampfire()
     {
@@ -101,8 +129,20 @@ public class HexCell : MonoBehaviour
     public void SetCampfire()
     {
         isCampfire = true;
+        agentsPresent.Clear();
+        isTrackingAgents = true;
 
         Initialise();
+    }
+
+    public void SetManager(VillageManager _villageManager)
+    {
+        villageManager = _villageManager;
+    }
+
+    public VillageManager GetManager()
+    {
+        return villageManager;
     }
 
     public void SetUpResources(Dictionary<ResourceType, int> _resources)
@@ -207,4 +247,42 @@ public class HexCell : MonoBehaviour
     }
 
     #endregion
+
+    private void OnTriggerEnter(Collider other)
+    {
+        if (isTrackingAgents)
+        {
+            try
+            {
+                agentsPresent.Add(other.gameObject.GetComponent<Agent>());
+            }
+            catch { }
+
+            agentsPresent = ListExtensions.ValidateList(agentsPresent);
+        }
+    }
+
+    private void OnTriggerExit(Collider other)
+    {
+        if (isTrackingAgents)
+        {
+            try
+            {
+                agentsPresent.Remove(other.gameObject.GetComponent<Agent>());
+            }
+            catch { }
+
+            agentsPresent = ListExtensions.ValidateList(agentsPresent);
+        }
+    }
+
+    public void ProgressTime()
+    {
+        for (int i = 0; i < agentsPresent.Count; i++)
+        {
+            agentsPresent[i].ChangeTemp(heatRating);
+
+            if (i < restCapacity) agentsPresent[i].ChangeRest(restRating);
+        }
+    }
 }

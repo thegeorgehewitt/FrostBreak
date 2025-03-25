@@ -17,13 +17,16 @@ public class Agent : MonoBehaviour
     [SerializeField] private float hungerDegradeRate = 0.2f;
     [SerializeField] private float hunger;
     [SerializeField] private float maxHunger = 50;
-    private Coroutine needDecayCoroutine = null;
-    private bool isDegrading = false;
     [SerializeField] private float tempDegradeRate = 0.5f;
     [SerializeField] private float temp;
     [SerializeField] private float maxTemp = 40;
+    [SerializeField] private float restDegradeRate = 0.2f;
+    [SerializeField] private float rest;
+    [SerializeField] private float maxRest = 50;
     private Coroutine warmUpCoroutine = null;
     private bool isWarming;
+    private Coroutine needDecayCoroutine = null;
+    private bool isDegrading = false;
     [SerializeField] private NeedBar needsBar;
 
     [Header("Pathfinding")]
@@ -232,9 +235,10 @@ public class Agent : MonoBehaviour
 
         UpdateTree(); //TEMP
 
-        hunger = Mathf.Clamp(hunger - hungerDegradeRate, 0, 100);
-        if (GetCellAtLocation() != GameManager.instance.GetGrid().GetCampfireCell()) temp = Mathf.Clamp(temp - tempDegradeRate, 0, 100);
-        if(needsBar) needsBar.SetHunger(hunger);
+        ChangeHunger(-hungerDegradeRate);
+        if (!GetCellAtLocation().CanHeat()) ChangeTemp(-tempDegradeRate);
+        if (!GetCellAtLocation().CanRest()) ChangeRest(-restDegradeRate);
+        if (needsBar) needsBar.SetHunger(hunger);
         if (needsBar) needsBar.SetTemp(temp);
 
         if (hunger <= 0 || temp <= 0)
@@ -259,7 +263,7 @@ public class Agent : MonoBehaviour
     // increase hunger value
     public void Eat()
     {
-        hunger = Mathf.Clamp(hunger + 5f, 0, 100);
+        ChangeHunger(5);
         if (needsBar) needsBar.SetHunger(hunger);
     }
 
@@ -282,9 +286,27 @@ public class Agent : MonoBehaviour
     {
         isWarming = true;
         yield return new WaitForSeconds(1.0f);
-        temp = Mathf.Clamp(temp + 1, 0, 100);
+        //ChangeTemp(1);
         if (needsBar) needsBar.SetTemp(temp);
         isWarming = false;
+    }
+
+    public void ChangeTemp(float change)
+    {
+        temp = Mathf.Clamp(temp + change, 0, maxTemp);
+        if (needsBar) needsBar.SetTemp(temp);
+    }
+
+    public void ChangeHunger(float change)
+    {
+        hunger = Mathf.Clamp(hunger + change, 0, maxHunger);
+        if (needsBar) needsBar.SetHunger(hunger);
+    }
+
+    public void ChangeRest(float change)
+    {
+        rest = Mathf.Clamp(rest + change, 0, maxRest);
+        //if (needsBar) needsBar.SetRest(rest);
     }
 
     #endregion

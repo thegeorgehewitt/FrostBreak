@@ -20,8 +20,13 @@ public class VillageManager : MonoBehaviour
     [SerializeField] private int foodForGrowth;
     private int farmQuantity = 0;
     private int mineQuantity = 0;
+    private int houseQuantity = 0;
+    private List<Land> houseList = new List<Land>();
+    private int houseCapacity = 0;
     [SerializeField] private ResourcesForBuilding resourceForFarm;
     [SerializeField] private ResourcesForBuilding resourceForMine;
+    [SerializeField] private ResourcesForBuilding resourceForHouse;
+    [SerializeField] private ResourcesForBuilding resourceForHouseUpgrade;
     private readonly int storageLimit = 50;
 
     // UI
@@ -96,7 +101,17 @@ public class VillageManager : MonoBehaviour
     private void NewMine()
     {
         grid.PlaceMine();
-    }    
+    }
+
+    private void NewHouse()
+    {
+        houseList.Add(grid.PlaceHouse(this));
+    }
+
+    private void UpgradeHouse(Land house)
+    {
+        grid.UpgradeHouse(house);
+    }
 
     #endregion
 
@@ -123,22 +138,6 @@ public class VillageManager : MonoBehaviour
             grid.GetCampfireCell().GetStore(ResourceType.Food).UpdateObjects(villageResources[type]);
         }
     }
-
-    //// decrement food
-    //public void RemoveFood()
-    //{
-    //    food = Mathf.Clamp(--food, 0, 100);
-    //    canvas.GetComponent<UpdateUI>().UpdateFood(food);
-    //    grid.GetCampfireCell().store.UpdateObjects(food);
-    //}
-
-    //// increment food
-    //public void AddFood(int num)
-    //{
-    //    food = Mathf.Clamp(food + num, 0, 100);
-    //    canvas.GetComponent<UpdateUI>().UpdateFood(food);
-    //    grid.GetCampfireCell().store.UpdateObjects(food); // update store objects
-    //}
 
     public bool CheckSufficientResource(ResourceType type)
     {
@@ -167,6 +166,26 @@ public class VillageManager : MonoBehaviour
             farmQuantity++;
             RemoveUsedResource(resourceForFarm);
             NewFarm();
+        }
+        if (houseQuantity > 0 && CheckResourceSufficient(resourceForHouseUpgrade) && currentPopulation > houseCapacity)
+        {
+            foreach (Land house in houseList)
+            {
+                if (!house.IsHouseUpgraded())
+                {
+                    houseCapacity += 5;
+                    RemoveUsedResource(resourceForHouseUpgrade);
+                    UpgradeHouse(house);
+                    break;
+                }
+            }
+        }
+        if (CheckResourceSufficient(resourceForHouse) && currentPopulation > houseCapacity)
+        {
+            houseCapacity += 5;
+            houseQuantity++;
+            RemoveUsedResource(resourceForHouse);
+            NewHouse();
         }
     }
 

@@ -21,6 +21,7 @@ public class Land : HexCell
     [SerializeField] private MeshRenderer farmBuildingMesh;
     [SerializeField] private GameObject mineAddOn;
     [SerializeField] private MeshRenderer[] mineSpentMeshes;
+    [SerializeField] private GameObject[] houseMeshes;
 
     public override float H => h * ((GetIsWooded() || IsFarmland)? 3f : 1);
     public override float F => g + H;
@@ -62,6 +63,11 @@ public class Land : HexCell
         }
     }
 
+    public override bool BuildBlocked()
+    {
+        return (base.BuildBlocked() || IsFarmland);
+    }
+
     public bool GetIsWooded()
     {
         return resources.Keys.Contains(ResourceType.Wood);
@@ -77,7 +83,6 @@ public class Land : HexCell
             activeMesh.transform.rotation = Quaternion.Euler(activeMesh.transform.rotation.x, Random.Range(0f, 360f), activeMesh.transform.rotation.z);
         }
     }
-
 
     public void PlaceFarm()
     {
@@ -114,5 +119,32 @@ public class Land : HexCell
     {
         foreach(MeshRenderer mesh in mineSpentMeshes)
             mesh.enabled = true;
+    }
+
+    public void PlaceHouse()
+    {
+        UpdateIsWooded(false);
+        isTrackingAgents = true;
+        restRating = 3;
+        restCapacity = 3;
+        heatRating = 2;
+        containsBuilding = true;
+        SetUpResources(new Dictionary<ResourceType, int>());
+        Fertility = 0;
+        houseMeshes[0].SetActive(true);
+    }
+
+    public void UpgradeHouse()
+    {
+        restRating = 5;
+        restCapacity = 6;
+        heatRating = 4;
+        houseMeshes[0].SetActive(false);
+        houseMeshes[1].SetActive(true);
+    }
+
+    public bool IsHouseUpgraded()
+    {
+        return houseMeshes[1].activeSelf;
     }
 }
