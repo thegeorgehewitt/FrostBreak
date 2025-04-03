@@ -1,6 +1,7 @@
 using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
+using Unity.VisualScripting.Antlr3.Runtime.Tree;
 using UnityEngine;
 using UnityEngine.TextCore.Text;
 
@@ -34,6 +35,8 @@ public class VillageManager : MonoBehaviour
 
     // world
     private HexGrid grid;
+
+    private BehaviourTreeVillage tree;
 
     #region setup
 
@@ -142,6 +145,146 @@ public class VillageManager : MonoBehaviour
     public bool CheckSufficientResource(ResourceType type)
     {
         return villageResources[type] > 15 && villageResources[type] > currentPopulation * 5;
+    }
+
+    #endregion
+
+    #region BT
+
+    private void UpdateTree()
+    {
+        //if (tree == null)
+        //{
+        //    // define tree
+        //    tree = new BehaviourTreeVillage(
+        //        new SelectorNodeVillage( // root node
+        //            new List<NodeVillage> {
+        //                new SequenceNodeVillage( // handle freezing
+        //                    new List<NodeVillage>()
+        //                    {
+        //                        new CheckFreezingNode(),
+        //                        new GoToCampNode(),
+        //                        new WaitUntilWarmNode()
+        //                    }),
+        //                new SequenceNodeVillage( // handle starvation
+        //                    new List<NodeVillage>()
+        //                    {
+        //                        new CheckStarvingNode(),
+        //                        new SetResourceFoodNode(),
+        //                        new SelectorNodeVillage(
+        //                                new List<NodeVillage>()
+        //                                {
+        //                                    new SequenceNodeVillage(
+        //                                        new List<NodeVillage>
+        //                                        {
+        //                                            new CheckResourceAvailableNode(),
+        //                                            new GoToCampNode(),
+        //                                            new CheckResourceAvailableNode(),
+        //                                            new EatNode()
+        //                                        }),
+        //                                    new SequenceNodeVillage(
+        //                                        new List<NodeVillage>
+        //                                        {
+        //                                            new CheckResourceCollectableNode(),
+        //                                            new GoToResoruceNode(),
+        //                                            new CheckResourcePresentNode(),
+        //                                            new CollectResourceNode(),
+        //                                            new EatNode()
+        //                                        })
+        //                                })
+        //                    }),
+        //                new SequenceNodeVillage( // handle cold
+        //                    new List<NodeVillage>()
+        //                    {
+        //                        new CheckColdNode(),
+        //                        new GoToCampNode(),
+        //                        new WaitUntilWarmNode()
+        //                    }),
+        //                new SequenceNodeVillage( // handle hungry
+        //                    new List<NodeVillage>()
+        //                    {
+        //                        new CheckHungryNode(),
+        //                        new SetResourceFoodNode(),
+        //                        new SelectorNodeVillage(
+        //                                new List<NodeVillage>()
+        //                                {
+        //                                    new SequenceNodeVillage(
+        //                                        new List<NodeVillage>
+        //                                        {
+        //                                            new CheckResourceAvailableNode(),
+        //                                            new GoToCampNode(),
+        //                                            new CheckResourceAvailableNode(),
+        //                                            new EatNode()
+        //                                        }),
+        //                                    new SequenceNodeVillage(
+        //                                        new List<NodeVillage>
+        //                                        {
+        //                                            new CheckResourceCollectableNode(),
+        //                                            new GoToResoruceNode(),
+        //                                            new CheckResourcePresentNode(),
+        //                                            new CollectResourceNode(),
+        //                                            new EatNode()
+        //                                        })
+        //                                })
+        //                    }),
+        //                new SelectorNodeVillage( //fulfill role
+        //                    new List<NodeVillage>()
+        //                    {
+        //                        new SequenceNodeVillage( // collect food
+        //                            new List<NodeVillage>()
+        //                            {
+        //                                new CheckCollectFoodRoleNode(),
+        //                                new SequenceNodeVillage(
+        //                                    new List<NodeVillage>()
+        //                                    {
+        //                                        new SetResourceFoodNode(),
+        //                                        new InverterNodeVillage(
+        //                                            new CheckSufficientResourcedNode()),
+        //                                        new CheckResourceCollectableNode(),
+        //                                        new GoToResoruceNode(),
+        //                                        new CheckResourcePresentNode(),
+        //                                        new CollectResourceNode()
+        //                                    })
+        //                            }),
+        //                        new SequenceNodeVillage( // collect wood
+        //                            new List<NodeVillage>()
+        //                            {
+        //                                new CheckCollectWoodRoleNode(),
+        //                                new SequenceNodeVillage(
+        //                                    new List<NodeVillage>()
+        //                                    {
+        //                                        new SetResourceWoodNode(),
+        //                                        new InverterNodeVillage(
+        //                                            new CheckSufficientResourcedNode()),
+        //                                        new CheckResourceCollectableNode(),
+        //                                        new GoToResoruceNode(),
+        //                                        new CheckResourcePresentNode(),
+        //                                        new CollectResourceNode()
+        //                                    })
+        //                            }),
+        //                        new SequenceNodeVillage( // collect stone
+        //                            new List<NodeVillage>()
+        //                            {
+        //                                new CheckCollectStoneRoleNode(),
+        //                                new SequenceNodeVillage(
+        //                                    new List<NodeVillage>()
+        //                                    {
+        //                                        new SetResourceStoneNode(),
+        //                                        new InverterNodeVillage(
+        //                                            new CheckSufficientResourcedNode()),
+        //                                        new CheckResourceCollectableNode(),
+        //                                        new GoToResoruceNode(),
+        //                                        new CheckResourcePresentNode(),
+        //                                        new CollectResourceNode()
+        //                                    })
+        //                            })
+        //                    }),
+        //                new WanderNode() // default behavior
+        //            })
+        //        );
+        //}
+
+        //tree.Begin(this);
     }
 
     #endregion

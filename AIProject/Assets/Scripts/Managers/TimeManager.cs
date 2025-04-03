@@ -1,14 +1,18 @@
 using System;
 using System.Collections;
 using System.Collections.Generic;
+using UnityEditor.UIElements;
 using UnityEngine;
 
 // class to manage time of day/time related changes
 public class TimeManager : MonoBehaviour
 {
     [SerializeField] private float timeSpeed = 2f;
+    public bool IsNight => (timeElapsed + (6 * incrementsPassed)) / 144 < 0.25 || (timeElapsed + (6 * incrementsPassed)) / 144 > 0.75;
     private float timeElapsed;
     private int incrementsPassed = 0;
+    private LightCycle lightCycle;
+
 
     #region setup
     // subscribe to events for state change
@@ -25,6 +29,8 @@ public class TimeManager : MonoBehaviour
     private void Initialise()
     {
         timeElapsed = 0f;
+
+        lightCycle = FindObjectOfType<LightCycle>();
     }
 
     #endregion
@@ -34,7 +40,11 @@ public class TimeManager : MonoBehaviour
     // update time for current day each frame
     void Update()
     {
+        Debug.Log(IsNight);
         timeElapsed += Time.deltaTime * timeSpeed;
+
+        lightCycle.UpdateLight((timeElapsed + (6 * incrementsPassed)) / 144);
+
         if (timeElapsed >= 6f) // Time passed a full hour (6 seconds)
         {
             timeElapsed = 0;
@@ -47,6 +57,7 @@ public class TimeManager : MonoBehaviour
                 incrementsPassed = 0;
             }
         }
+
     }
 
     void AdvanceTimeHour()

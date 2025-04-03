@@ -14,10 +14,15 @@ public class NeedBar : MonoBehaviour
     [SerializeField] private Image tempFill;
     [SerializeField] private Gradient tempGradient;
 
-    public void SetMaxValues(float maxHunger, float maxTemp)
+    [SerializeField] private Slider restSlider;
+    [SerializeField] private Image restFill;
+    [SerializeField] private Gradient restGradient;
+
+    public void SetMaxValues(float maxHunger, float maxTemp, float maxRest)
     {
         hungerSlider.maxValue = maxHunger;
         tempSlider.maxValue = maxTemp;
+        restSlider.maxValue = maxRest;
     }
 
     public void SetHunger(float hunger)
@@ -30,5 +35,11 @@ public class NeedBar : MonoBehaviour
     {
         tempSlider.value = temp;
         tempFill.color = tempGradient.Evaluate(tempSlider.normalizedValue);
+    }
+
+    public void SetRest(float rest)
+    {
+        restSlider.value = rest;
+        restFill.color = restGradient.Evaluate(restSlider.normalizedValue);
     }
 }
