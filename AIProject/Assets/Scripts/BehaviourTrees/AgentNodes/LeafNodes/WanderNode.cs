@@ -9,25 +9,20 @@ public class WanderNode : NodeAgent
     public override State Process(Agent agent)
     {
         HexCell target = agent.GetTarget()? agent.GetTarget() : agent.villageManager.GetGrid().GetRandomNavigable();
-        if (agent.GoTo(target))
+        switch (agent.GoTo(target))
         {
-            if (agent.GetCellAtLocation() != target && !agent.GetStarving() && !agent.GetFreezing() && !agent.GetHungry() && !agent.GetCold())
-            {
+            case State.Running:
                 agent.currentTask = "Wandering";
                 currentState = State.Running;
-            }
-            else
-            {
-                agent.ResetPath();
-
+                break;
+            case State.Success:
                 currentState = State.Success;
-            }
-            return currentState;
+                break;
+            case State.Failure:
+                currentState = State.Failure;
+                break;
+
         }
-        else
-        {
-            currentState = State.Failure;
-            return currentState;
-        }
+        return currentState;
     }
 }

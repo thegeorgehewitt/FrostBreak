@@ -40,7 +40,6 @@ public class TimeManager : MonoBehaviour
     // update time for current day each frame
     void Update()
     {
-        Debug.Log(IsNight);
         timeElapsed += Time.deltaTime * timeSpeed;
 
         lightCycle.UpdateLight((timeElapsed + (6 * incrementsPassed)) / 144);
@@ -62,7 +61,7 @@ public class TimeManager : MonoBehaviour
 
     void AdvanceTimeHour()
     {
-        // update time0based actions
+        // update time-based actions
         if (GameManager.instance.GetGrid())
         {
             GameManager.instance.GetGrid().ProgressTime();

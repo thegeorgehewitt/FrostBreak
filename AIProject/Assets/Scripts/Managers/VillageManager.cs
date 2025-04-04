@@ -15,6 +15,7 @@ public class VillageManager : MonoBehaviour
     [SerializeField] private int maxPopulation = 10;
     [SerializeField] private Agent agentPrefab;
     [SerializeField] private BezierSpline splinePrefab;
+    private HexCell taskAgentCell;
 
     // resources
     private Dictionary<ResourceType, int> villageResources;
@@ -288,6 +289,39 @@ public class VillageManager : MonoBehaviour
     }
 
     #endregion
+
+    public Land GetRestPlace(HexCell currentCell)
+    {
+        if (houseList.Count == 0) return grid.GetCampfireCell() as Land;
+
+        taskAgentCell = currentCell;
+
+        List<Land> sortedHouses = houseList;
+        sortedHouses.Sort(CompareDistances);
+        
+        foreach (Land house in sortedHouses)
+        {
+            if (house.SpaceForRest()) return house;
+        }
+
+        return grid.GetCampfireCell() as Land;
+    }
+
+    public int CompareDistances(HexCell cell1, HexCell cell2)
+    {
+        if (cell1 == cell2) return 0;
+
+        if (cell1 == null) return -1;
+        if (cell2 == null) return 1;
+
+        float dist1 = AStar.GetEstimatedPathcost(taskAgentCell, cell1);
+        float dist2 = AStar.GetEstimatedPathcost(taskAgentCell, cell2);
+
+        if (dist1 > dist2) return -1;
+        if (dist2 > dist1) return 1;
+        
+        return 0;
+    }
 
     #region progress time
 

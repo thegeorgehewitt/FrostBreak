@@ -4,24 +4,22 @@ public class GoToResoruceNode : NodeAgent
 
     public override State Process(Agent agent)
     {
-        HexCell closestResource = agent.villageManager.GetGrid().FindClosestResource(agent.GetCellAtLocation(), agent.GetFocusedResource());
-        if (agent.GoTo(closestResource))
+        switch (agent.GoToClosestResource())
         {
-            if (agent.GetCellAtLocation() != closestResource)
-            {
-                agent.currentTask = "Going to nearest " + agent.GetFocusedResource() + ", at " + closestResource;
+            case State.Running:
+                agent.currentTask = "Going to nearest " + agent.GetFocusedResource();
                 currentState = State.Running;
-            }
-            else
-            {
+                break;
+            case State.Success:
                 currentState = State.Success;
-            }
-            return currentState;
+                break;
+            case State.Failure:
+                currentState = State.Failure;
+                break;
+            default:
+                break;
         }
-        else
-        {
-            currentState = State.Failure;
-            return currentState;
-        }
+
+        return currentState;
     }
 }

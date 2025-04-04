@@ -285,4 +285,9 @@ public class HexCell : MonoBehaviour
             if (i < restCapacity) agentsPresent[i].ChangeRest(restRating);
         }
     }
+
+    public bool SpaceForRest()
+    {
+        return agentsPresent.Count < restCapacity;
+    }
 }

@@ -7,23 +7,17 @@ public class GoToCampNode : NodeAgent
 
     public override State Process(Agent agent)
     {
-        if (agent.GoTo(agent.villageManager.GetGrid().GetCampfireCell()))
+        switch (agent.GoTo(agent.villageManager.GetGrid().GetCampfireCell()))
         {
-            if (agent.GetCellAtLocation() != agent.villageManager.GetGrid().GetCampfireCell())
-            {
+            case State.Success:
+                return State.Success;
+            case State.Running:
                 agent.currentTask = "Going to Camp";
-                currentState = State.Running;
-            }
-            else
-            {
-                currentState = State.Success;
-            }
-            return currentState;
-        }
-        else
-        {
-            currentState = State.Failure;
-            return currentState;
+                return State.Running;
+            case State.Failure:
+                return State.Failure;
+            default:
+                return State.Failure;
         }
     }
 }

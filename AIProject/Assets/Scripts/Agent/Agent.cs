@@ -261,7 +261,7 @@ public class Agent : MonoBehaviour
 
         ChangeHunger(-hungerDegradeRate);
         if (!GetCellAtLocation().CanHeat()) ChangeTemp(-tempDegradeRate);
-        if (!GetCellAtLocation().CanRest()) ChangeRest(-restDegradeRate);
+        if (!isResting) ChangeRest(-restDegradeRate);
         if (needsBar) needsBar.SetHunger(hunger);
         if (needsBar) needsBar.SetTemp(temp);
         if (needsBar) needsBar.SetRest(rest);
@@ -321,7 +321,7 @@ public class Agent : MonoBehaviour
 
     public bool RestUp()
     {
-        if (temp < 40 && !GetStarving() && GetCellAtLocation().CanRest())
+        if (rest < 30 && !GetStarving() && !GetFreezing())
         {
             if (!isResting)
             {
@@ -338,6 +338,7 @@ public class Agent : MonoBehaviour
     {
         isResting = true;
         yield return new WaitForSeconds(1.0f);
+        if (!GetCellAtLocation().CanRest()) ChangeRest(1.0f);
         if (needsBar) needsBar.SetRest(rest);
         isResting = false;
     }
@@ -402,19 +403,19 @@ public class Agent : MonoBehaviour
     }
 
     // find path, change meshes of cells, move agent along
-    public bool GoTo(HexCell end)
+    public NodeAgent.State GoTo(HexCell end)
     {
-        if (spline == null) { return false; } // if no spline ref , cancel
-        if (followPath == null) { return false; } // if no follow path component, cancel
+        if (spline == null) { return NodeAgent.State.Failure; } // if no spline ref , cancel
+        if (followPath == null) { return NodeAgent.State.Failure; } // if no follow path component, cancel
 
         start = GetCellAtLocation();
-        if (start == null) { return false; } // if cannot find cell at agent location, cancel
-        if (end == null) { return false; } // if there is no valid end, cancel
-        if (start == end) { return true; } // if already at end, complete
+        if (start == null) { return NodeAgent.State.Failure; } // if cannot find cell at agent location, cancel
+        if (end == null) { return NodeAgent.State.Failure; } // if there is no valid end, cancel
+        if (start == end) { return NodeAgent.State.Success; } // if already at end, complete
 
         // get path using AStar
         finalPath = AStar.FindPath(start, end);
-        if (finalPath == null) { return false; } // path couldn't be calculated, cancel
+        if (finalPath == null) { return NodeAgent.State.Failure; } // path couldn't be calculated, cancel
 
 
         // create spline from path
@@ -434,7 +435,14 @@ public class Agent : MonoBehaviour
 
         followPath.SetSpline(spline);
 
-        return true;
+        return NodeAgent.State.Running;
+    }
+
+    public NodeAgent.State GoToClosestResource()
+    {
+        HexCell closestResource = villageManager.GetGrid().FindClosestResource(GetCellAtLocation(), GetFocusedResource());
+
+        return GoTo(closestResource);
     }
 
     public void ResetPath()

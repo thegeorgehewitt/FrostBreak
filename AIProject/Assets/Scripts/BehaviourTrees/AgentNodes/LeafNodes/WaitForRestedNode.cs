@@ -5,7 +5,7 @@ public class WaitForRestedNode : NodeAgent
 
     public override State Process(Agent agent)
     {
-        if (!agent.RestUp())
+        if (agent.RestUp())
         {
             return State.Success;
         }

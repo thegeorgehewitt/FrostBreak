@@ -2625,8 +2625,8 @@ MonoBehaviour:
   tempDegradeRate: 0.5
   temp: 40
   maxTemp: 40
-  restDegradeRate: 0.2
-  rest: 0
+  restDegradeRate: 1
+  rest: 40
   maxRest: 50
   needsBar: {fileID: 283359164631787676}
   pathMesh: {fileID: 1477051960566787356, guid: a66918ec762f8534bbee073776d9fdb4, type: 3}
