@@ -8,7 +8,7 @@ public class CheckResourceAvailableNode : NodeAgent
     {
         agent.currentTask = "Checking " + agent.GetFocusedResource() + " available";
 
-        if (agent.villageManager.GetResourceAvailable(agent.GetFocusedResource()))
+        if (agent.villageManager.GetResourceStored(agent.GetFocusedResource()))
         {
             currentState = State.Success;
             return currentState;

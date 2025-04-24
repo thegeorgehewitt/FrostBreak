@@ -1,8 +1,6 @@
 using System.Collections;
 using System.Collections.Generic;
-using Unity.VisualScripting;
 using UnityEngine;
-using static UnityEngine.GraphicsBuffer;
 
 
 //store and update player condition and states (e.g. hunger, rest, warmth)
@@ -440,7 +438,7 @@ public class Agent : MonoBehaviour
 
     public NodeAgent.State GoToClosestResource()
     {
-        HexCell closestResource = villageManager.GetGrid().FindClosestResource(GetCellAtLocation(), GetFocusedResource());
+        HexCell closestResource = villageManager.GetGrid().FindClosestResource(GetCellAtLocation(), GetFocusedResource(), villageManager);
 
         return GoTo(closestResource);
     }
@@ -448,7 +446,7 @@ public class Agent : MonoBehaviour
     public void ResetPath()
     {
         // reset value and assign this spline
-        followPath.Reset();
+        followPath.ClearSpline();
         target = null;
     }
 

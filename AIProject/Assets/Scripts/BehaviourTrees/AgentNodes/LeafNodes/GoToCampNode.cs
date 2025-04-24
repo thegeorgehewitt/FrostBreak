@@ -7,7 +7,7 @@ public class GoToCampNode : NodeAgent
 
     public override State Process(Agent agent)
     {
-        switch (agent.GoTo(agent.villageManager.GetGrid().GetCampfireCell()))
+        switch (agent.GoTo(agent.villageManager.GetGrid().GetCampfireCell(agent.villageManager)))
         {
             case State.Success:
                 return State.Success;

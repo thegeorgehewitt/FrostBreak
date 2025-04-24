@@ -3,6 +3,7 @@ using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
 using UnityEngine;
+using UnityEngine.InputSystem.LowLevel;
 using UnityEngine.TextCore.Text;
 
 // class to manage game states
@@ -17,6 +18,7 @@ public class GameManager : MonoBehaviour
     private List<VillageManager> villageManagers;
     [SerializeField] private HexGrid grid;
     [SerializeField] private Canvas canvas;
+    [SerializeField] private GameObject villageInfoHolder;
 
     // singleton instance
     public static GameManager instance;
@@ -35,15 +37,16 @@ public class GameManager : MonoBehaviour
             Destroy(gameObject);
         }
         instance = this;
-        //DontDestroyOnLoad(gameObject);
 
         grid = FindObjectOfType<HexGrid>();
         grid.Initialise();
+        UpdateState(GameState.Initialise);
+
     }
 
     void Start()
     {
-        UpdateState(GameState.Initialise);
+        //UpdateState(GameState.Initialise);
     }
 
     #endregion
@@ -85,10 +88,19 @@ public class GameManager : MonoBehaviour
 
         villageManagers = FindObjectsOfType<VillageManager>().ToList();
 
-        foreach (VillageManager manager in villageManagers)
+        for (int i = 0; i < villageManagers.Count; i++)
         {
-            manager.Initialise();
+            if (i == 0)
+            {
+                villageManagers[i].Initialise(villageInfoHolder);
+            }
+            else
+            {
+                villageManagers[i].Initialise(Instantiate(villageInfoHolder, villageInfoHolder.transform.parent));
+            }
         }
+
+        OnGameStateChanged?.Invoke(GameState.Initialise);
 
         UpdateState(GameState.DayStart);
 
@@ -97,7 +109,7 @@ public class GameManager : MonoBehaviour
     public void IncrementDay()
     {
         currentDay++;
-        canvas.GetComponent<UpdateUI>().UpdateDay(currentDay);
+        canvas.GetComponent<UpdateDayUI>().UpdateDay(currentDay);
         UpdateState(GameState.DayStart);
     }
 

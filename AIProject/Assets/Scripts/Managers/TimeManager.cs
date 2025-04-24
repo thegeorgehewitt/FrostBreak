@@ -40,6 +40,8 @@ public class TimeManager : MonoBehaviour
     // update time for current day each frame
     void Update()
     {
+        if (!lightCycle) return;
+
         timeElapsed += Time.deltaTime * timeSpeed;
 
         lightCycle.UpdateLight((timeElapsed + (6 * incrementsPassed)) / 144);

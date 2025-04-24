@@ -36,6 +36,7 @@ public class HexCell : MonoBehaviour
     protected int heatRating;
     [SerializeField] protected bool isTrackingAgents = false;
     [SerializeField] private List<Agent> agentsPresent;
+    [SerializeField] private List<GoapAgent> goapAgentsPresent;
 
     [SerializeField] VillageManager villageManager = null;
 
@@ -130,6 +131,7 @@ public class HexCell : MonoBehaviour
     {
         isCampfire = true;
         agentsPresent.Clear();
+        goapAgentsPresent.Clear();
         isTrackingAgents = true;
 
         Initialise();
@@ -213,12 +215,13 @@ public class HexCell : MonoBehaviour
         }
         else if (change > 0)
         {
-            resources.Add(resourceType, change);
-
             if (resourceType == ResourceType.Wood)
             {
+                if (isCampfire) return;
                 (this as Land).UpdateIsWooded(true);
             }
+
+            resources.Add(resourceType, change);
         }
         else return;
 
@@ -255,10 +258,12 @@ public class HexCell : MonoBehaviour
             try
             {
                 agentsPresent.Add(other.gameObject.GetComponent<Agent>());
+                goapAgentsPresent.Add(other.gameObject.GetComponent<GoapAgent>());
             }
             catch { }
 
             agentsPresent = ListExtensions.ValidateList(agentsPresent);
+            goapAgentsPresent = ListExtensions.ValidateList(goapAgentsPresent);
         }
     }
 

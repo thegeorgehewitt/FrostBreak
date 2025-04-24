@@ -1,17 +1,20 @@
 using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
+using Unity.VisualScripting;
 using Unity.VisualScripting.Antlr3.Runtime.Tree;
 using UnityEngine;
 using UnityEngine.TextCore.Text;
+using UnityEngine.UI;
 
 // class to store data relating to village and knowledge of villagers
 
 public class VillageManager : MonoBehaviour
 {
     // population and characters
-    private List<Agent> agents;
-    private int currentPopulation;
+    private List<Agent> agents = new();
+    private List<GoapAgent> goapAgents = new();
+    private int currentPopulation = 0;
     [SerializeField] private int maxPopulation = 10;
     [SerializeField] private Agent agentPrefab;
     [SerializeField] private BezierSpline splinePrefab;
@@ -32,17 +35,19 @@ public class VillageManager : MonoBehaviour
     private readonly int storageLimit = 50;
 
     // UI
-    [SerializeField] private Canvas canvas;
+    [SerializeField] private GameObject UIPrefab;
+    [SerializeField] private GameObject villageUI;
 
     // world
     private HexGrid grid;
+    private HexCell campCell;
 
-    private BehaviourTreeVillage tree;
+    //private BehaviourTreeVillage tree;
 
     #region setup
 
     // set up village manager and UI
-    public void Initialise()
+    public void Initialise(GameObject villageInfoHolder)
     {
         villageResources = new Dictionary<ResourceType, int>()
         {
@@ -53,17 +58,27 @@ public class VillageManager : MonoBehaviour
 
         grid = FindObjectOfType<HexGrid>();
 
-        agents = FindObjectsOfType<Agent>().ToList(); // get any existing agents in scene
-        currentPopulation = agents.Count();
+        campCell = grid.GetCampfireCell(this);
 
-        canvas.GetComponent<UpdateUI>().Initialise(villageResources[ResourceType.Food], villageResources[ResourceType.Wood], villageResources[ResourceType.Stone], currentPopulation, GameManager.instance.GetDay());
+        villageUI = Instantiate(UIPrefab, Vector3.zero, Quaternion.identity);
+        villageUI.transform.SetParent(villageInfoHolder.transform, false);
+        LayoutRebuilder.ForceRebuildLayoutImmediate(villageInfoHolder.transform as RectTransform);
+        villageUI.GetComponent<UpdateVillageUI>().Initialise(villageResources[ResourceType.Food], villageResources[ResourceType.Wood], villageResources[ResourceType.Stone], currentPopulation);
 
         foreach (ResourceType resourceType in villageResources.Keys)
         {
-            grid.GetCampfireCell().GetStore(resourceType).Initialise();
-            grid.GetCampfireCell().GetStore(resourceType).UpdateObjects(villageResources[resourceType]);
+            grid.GetCampfireCell(this).GetStore(resourceType).Initialise();
+            grid.GetCampfireCell(this).GetStore(resourceType).UpdateObjects(villageResources[resourceType]);
         }
 
+        goapAgents = FindObjectsOfType<GoapAgent>().ToList();
+        foreach (GoapAgent agent in goapAgents)
+        {
+            if(agent.villageManager == null)
+            {
+                agent.villageManager = this;
+            }
+        }
         NewAgent();
         NewAgent();
     }
@@ -80,17 +95,24 @@ public class VillageManager : MonoBehaviour
         newAgent.Initialise(this, newSpline);
 
         agents.Add(newAgent);
-        currentPopulation = agents.Count();
+        currentPopulation = agents.Count() + goapAgents.Count();
         newAgent.name = "Agent" + agents.Count;
         newSpline.name = newAgent.name + "Spline";
-        canvas.GetComponent<UpdateUI>().UpdatePopulation(currentPopulation);
+        villageUI.GetComponent<UpdateVillageUI>().UpdatePopulation(currentPopulation);
     }
 
     public void AgentDeath(Agent agent)
     {
         agents.Remove(agent);
-        currentPopulation = agents.Count();
-        canvas.GetComponent<UpdateUI>().UpdatePopulation(currentPopulation);
+        currentPopulation = agents.Count() + goapAgents.Count();
+        villageUI.GetComponent<UpdateVillageUI>().UpdatePopulation(currentPopulation);
+    }
+    
+    public void AgentDeath(GoapAgent agent)
+    {
+        goapAgents.Remove(agent);
+        currentPopulation = agents.Count() + goapAgents.Count();
+        villageUI.GetComponent<UpdateVillageUI>().UpdatePopulation(currentPopulation);
     }
 
     #endregion
@@ -99,12 +121,12 @@ public class VillageManager : MonoBehaviour
 
     private void NewFarm()
     {
-        grid.PlaceFarm();
+        grid.PlaceFarm(this);
     }
 
     private void NewMine()
     {
-        grid.PlaceMine();
+        grid.PlaceMine(this);
     }
 
     private void NewHouse()
@@ -127,7 +149,7 @@ public class VillageManager : MonoBehaviour
     }
 
     // return quantity of food
-    public bool GetResourceAvailable(ResourceType type)
+    public bool GetResourceStored(ResourceType type)
     {
         return villageResources[type] > 0;
     }
@@ -135,11 +157,11 @@ public class VillageManager : MonoBehaviour
     public void ChangeResource(ResourceType type, int change)
     {
         villageResources[type] = Mathf.Clamp(villageResources[type] + change, 0, storageLimit - villageResources.Values.Sum());
-        canvas.GetComponent<UpdateUI>().UpdateResource(type, villageResources[type]);
+        villageUI.GetComponent<UpdateVillageUI>().UpdateResource(type, villageResources[type]);
 
         if (type == ResourceType.Food)
         {
-            grid.GetCampfireCell().GetStore(ResourceType.Food).UpdateObjects(villageResources[type]);
+            grid.GetCampfireCell(this).GetStore(ResourceType.Food).UpdateObjects(villageResources[type]);
         }
     }
 
@@ -292,7 +314,7 @@ public class VillageManager : MonoBehaviour
 
     public Land GetRestPlace(HexCell currentCell)
     {
-        if (houseList.Count == 0) return grid.GetCampfireCell() as Land;
+        if (houseList.Count == 0) return grid.GetCampfireCell(this) as Land;
 
         taskAgentCell = currentCell;
 
@@ -304,7 +326,7 @@ public class VillageManager : MonoBehaviour
             if (house.SpaceForRest()) return house;
         }
 
-        return grid.GetCampfireCell() as Land;
+        return grid.GetCampfireCell(this) as Land;
     }
 
     public int CompareDistances(HexCell cell1, HexCell cell2)
@@ -379,10 +401,10 @@ public class VillageManager : MonoBehaviour
     public void RemoveUsedResource(ResourcesForBuilding resource)
     {
         villageResources[ResourceType.Stone] = Mathf.Clamp(villageResources[ResourceType.Stone] - resource.requriedStone, 0, storageLimit);
-        canvas.GetComponent<UpdateUI>().UpdateResource(ResourceType.Stone, villageResources[ResourceType.Stone]);
+        villageUI.GetComponent<UpdateVillageUI>().UpdateResource(ResourceType.Stone, villageResources[ResourceType.Stone]);
 
         villageResources[ResourceType.Wood] = Mathf.Clamp(villageResources[ResourceType.Wood] - resource.requriedWood, 0, storageLimit);
-        canvas.GetComponent<UpdateUI>().UpdateResource(ResourceType.Wood, villageResources[ResourceType.Wood]);
+        villageUI.GetComponent<UpdateVillageUI>().UpdateResource(ResourceType.Wood, villageResources[ResourceType.Wood]);
     }
 
     #endregion

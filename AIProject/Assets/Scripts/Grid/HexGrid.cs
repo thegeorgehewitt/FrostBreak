@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using System.Linq;
 using TMPro;
 using UnityEngine;
+using UnityEngine.UI;
 
 public class HexGrid : MonoBehaviour
 {
@@ -17,13 +18,16 @@ public class HexGrid : MonoBehaviour
     [SerializeField] private GameObject storePrefab;
 
     [Header("Environment")]
+    [SerializeField] private int numberOfVillages = 1;
     [SerializeField] private float hillAbundance = 20;
     [SerializeField] private float woodsAbundance = 40;
     [SerializeField] private float foodAbundance = 10;
     [SerializeField] private float landFertility = 60;
-    
-    private HexCell campCell;
-    private List<VillageManager> villages;
+
+    List<Vector3> campfirePositions = new List<Vector3>();
+    private Dictionary<VillageManager, HexCell> campCells = new();
+    [SerializeField] private GameObject villageManagerPrefab;
+    //[SerializeField] private GameObject villageInfoContainer;
 
     // canvas for drawing coordinates
     private Canvas gridCanvas;
@@ -47,10 +51,8 @@ public class HexGrid : MonoBehaviour
     // create the grid
     public void Initialise()
     {
-        //foreach(VillageManager village in villages)
-        //{
-        //    //Vector3 randomCoordinates = new Vector3(Random.Range(-Mathf.Min(height, width), );
-        //}
+
+        #region Create Blank Grid
         gridCanvas = GetComponentInChildren<Canvas>();
 
         for (int z = 0; z < height; z++)
@@ -59,7 +61,52 @@ public class HexGrid : MonoBehaviour
             {
                 CreateCell(x-width/2, z-height/2);
             }
+        }
+#endregion
 
+        for (int i = 0; i < numberOfVillages; i++)
+        {
+            VillageManager newVillage = Instantiate(villageManagerPrefab).GetComponent<VillageManager>();
+
+            for (int j = 0; j < 5; j++)
+            {
+                HexCell selectedCell = cellDictionary.Values.ElementAt(Random.Range(0, cellDictionary.Count));
+
+                if (campCells.Values.Contains(selectedCell)) continue;
+
+                campCells.Add(newVillage, selectedCell);
+                break;
+            }
+        }
+
+        foreach (Land land in cellDictionary.Values)
+        {
+            if (campCells.Values.ToList().Contains(land))
+            {
+                Instantiate<GameObject>(storePrefab, land.transform);
+                land.SetCampfire();
+                land.Initialise();
+                land.SetFertility(0f);
+            }
+            else
+            { 
+                if (Random.Range(0, 100) < (Mathf.Clamp01(hillAbundance) * 30))
+                {
+                    land.AddObstacle();
+                    land.SetFertility(0f);
+                }
+                else if (Random.Range(0, 100) < (Mathf.Clamp01(woodsAbundance) * 80))
+                {
+                    land.SetUpResources(new Dictionary<ResourceType, int> { { ResourceType.Wood, 5 }, { ResourceType.Food, 0 } });
+                    land.UpdateIsWooded(true);
+                    land.SetFertility(Random.Range(0, Mathf.Clamp01(landFertility) * 50) / 100f);
+                    if (land.Fertility > 0.1)
+                    {
+                        land.UpdateResource(ResourceType.Food, 1);
+                    }
+                }
+                land.StoneAbundance = 0.5f;
+            }
         }
     }
 
@@ -91,40 +138,6 @@ public class HexGrid : MonoBehaviour
 
         // record in dictionary
         cellDictionary.Add(land.GetCoordinatesVec(), land);
-
-        // set cell states (campfire, obstacle, wooded, food)
-        if (land.GetCoordinatesVec() == new Vector3(0,0,0))
-        {
-            campCell = land;
-            Instantiate<GameObject>(storePrefab, land.transform);
-            land.SetCampfire();
-            land.Initialise();
-            land.SetFertility(0f);
-        }
-        else
-        {
-            if (Random.Range(0, 100) < (Mathf.Clamp01(hillAbundance) * 30))
-            {
-                land.AddObstacle();
-                land.SetFertility(0f);
-            }
-            else if (Random.Range(0, 100) < (Mathf.Clamp01(woodsAbundance) * 80))
-            {
-                land.SetUpResources(new Dictionary<ResourceType, int> { { ResourceType.Wood, 5 } , { ResourceType.Food, 0 } });
-                land.UpdateIsWooded(true);
-                land.SetFertility(Random.Range(0, Mathf.Clamp01(landFertility) * 50) / 100f);
-                if (land.Fertility > 0.1)
-                {
-                    land.UpdateResource(ResourceType.Food, 1);
-                }
-            }
-            land.StoneAbundance = 0.5f;
-        }
-    }
-
-    private void InitialiseCell()
-    {
-        //foreach (HexCell )
     }
 
     #endregion
@@ -170,13 +183,13 @@ public class HexGrid : MonoBehaviour
         return neighbours;
     }
 
-    public HexCell GetCampfireCell()
+    public HexCell GetCampfireCell(VillageManager village)
     {
-        return campCell;
+        return campCells[village];
     }
 
     // return closest cell with food value above 0
-    public HexCell FindClosestResource(HexCell start, ResourceType type)
+    public HexCell FindClosestResource(HexCell start, ResourceType type, VillageManager village)
     { 
         if (start == null) { return null; }
 
@@ -184,7 +197,7 @@ public class HexGrid : MonoBehaviour
 
         for (int i = 0; i < cellDictionary.Count; i++)
         {
-            if (cellDictionary.ElementAt(i).Value.HasResource(type))
+            if (cellDictionary.ElementAt(i).Value.HasResource(type) && (cellDictionary.ElementAt(i).Value.GetManager() == village || cellDictionary.ElementAt(i).Value.GetManager() == null))
             {
                 resourceCells.Add(cellDictionary.ElementAt(i).Value);
             }
@@ -217,7 +230,7 @@ public class HexGrid : MonoBehaviour
         }
     }
 
-    public void PlaceFarm()
+    public void PlaceFarm(VillageManager village)
     {
         List<Land> potentialCells = new List<Land>();
         List<float> cellValues = new List<float>();
@@ -250,7 +263,7 @@ public class HexGrid : MonoBehaviour
                     continue;
                 }
 
-                float distance = AStar.GetEstimatedPathcost(cell, campCell);
+                float distance = AStar.GetEstimatedPathcost(cell, campCells[village]);
 
                 if (distance < 3)
                 {
@@ -275,6 +288,7 @@ public class HexGrid : MonoBehaviour
                     int cellIndex = cellValues.IndexOf(i);
 
                     potentialCells[cellIndex].PlaceFarm();
+                    potentialCells[cellIndex].SetManager(village);
 
                     foreach (Vector3Int direction in neighbourDirections)
                     {
@@ -285,6 +299,7 @@ public class HexGrid : MonoBehaviour
                         {
                             cellDictionary[neighbourPosition].SetUpResources(new Dictionary<ResourceType, int>() { { ResourceType.Food, 0 } });
                             (cellDictionary[neighbourPosition] as Land).PlaceFarmLand();
+                            potentialCells[cellIndex].SetManager(village);
                         }
                     }
 
@@ -294,7 +309,7 @@ public class HexGrid : MonoBehaviour
         }
     }
 
-    public void PlaceMine()
+    public void PlaceMine(VillageManager village)
     {
         List<Land> potentialCells = new List<Land>();
         List<float> cellValues = new List<float>();
@@ -330,7 +345,7 @@ public class HexGrid : MonoBehaviour
                     continue;
                 }
 
-                float distance = AStar.GetEstimatedPathcost(cell, campCell);
+                float distance = AStar.GetEstimatedPathcost(cell, campCells[village]);
 
                 if (distance < 3)
                 {
@@ -369,6 +384,7 @@ public class HexGrid : MonoBehaviour
                     }
 
                     potentialCells[cellIndex].PlaceMine((int)stoneQuantity);
+                    potentialCells[cellIndex].SetManager(village);
 
                     break;
                 }
@@ -376,7 +392,7 @@ public class HexGrid : MonoBehaviour
         }
     }
 
-    public Land PlaceHouse(VillageManager manager)
+    public Land PlaceHouse(VillageManager village)
     {
         List<Land> potentialCells = new List<Land>();
         List<float> cellValues = new List<float>();
@@ -393,7 +409,7 @@ public class HexGrid : MonoBehaviour
                     cellValues[potentialCells.IndexOf(cell as Land)] += 5;
                 }
 
-                float distance = AStar.GetEstimatedPathcost(cell, campCell);
+                float distance = AStar.GetEstimatedPathcost(cell, campCells[village]);
 
                 if (distance < 3)
                 {
@@ -419,7 +435,7 @@ public class HexGrid : MonoBehaviour
 
                     potentialCells[cellIndex].PlaceHouse();
 
-                    potentialCells[cellIndex].SetManager(manager);
+                    potentialCells[cellIndex].SetManager(village);
 
                     return potentialCells[cellIndex];
                 }

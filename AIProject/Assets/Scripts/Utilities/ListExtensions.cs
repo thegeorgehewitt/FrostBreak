@@ -26,11 +26,15 @@ public static class ListExtensions
     // function to remove invalid list items
     public static List<T> ValidateList<T>(List<T> list)
     {
-        foreach (T item in list)
+        List<T> itemsToRemove = new List<T>();
+        for (int i = 0; i < list.Count;  i++)
         {
-            if (item == null)
-                list.Remove(item);
+            if (list[i] == null)
+                itemsToRemove.Add(list[i]);
         }
+
+        foreach (T item in itemsToRemove)
+            list.Remove(item);
 
         return list;
     }

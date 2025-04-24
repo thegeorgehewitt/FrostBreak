@@ -1,0 +1,80 @@
+
+using System.Collections.Generic;
+
+public class AgentAction
+{
+    public string Name { get; }
+    public float Cost { get; private set; }
+
+    public HashSet<AgentBelief> Preconditions { get; } = new();
+    public HashSet<AgentBelief> Effects { get; } = new();
+
+    IActionStrategy strategy;
+    public bool Complete => strategy.Complete;
+
+    AgentAction(string name)
+    {
+        Name = name;
+    }
+
+    public void Start() => strategy.Start();
+
+    public void Update()
+    {
+        if (strategy.CanPerform)
+        {
+            strategy.Update();
+        }
+
+        if (!strategy.Complete) return; // if not complete, reutrn and continue running
+
+        foreach (AgentBelief effect in Effects) // apply effects of action
+        {
+            effect.Evaluate();
+        }
+    }
+
+    public void Stop() => strategy.Stop();
+
+    public class Builder
+    {
+        readonly AgentAction action;
+
+        public Builder(string name)
+        {
+            action = new AgentAction(name)
+            {
+                Cost = 1
+            };
+        }
+
+        public Builder WithCost(float cost)
+        {
+            action.Cost = cost;
+            return this;
+        }
+
+        public Builder WithStrategy(IActionStrategy strategy)
+        {
+            action.strategy = strategy;
+            return this;
+        }
+
+        public Builder AddPrecondition(AgentBelief condition)
+        {
+            action.Preconditions.Add(condition);
+            return this;
+        }
+
+        public Builder AddEffect(AgentBelief effect)
+        {
+            action.Effects.Add(effect);
+            return this;
+        }
+
+        public AgentAction Build()
+        {
+            return action;
+        }
+    }
+}

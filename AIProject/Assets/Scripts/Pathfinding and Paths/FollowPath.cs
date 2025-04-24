@@ -9,7 +9,7 @@ public class FollowPath : MonoBehaviour
 {
     private BezierSpline spline;
     [SerializeField] private float tileDuration;
-    private float elapsedTime;
+    private float elapsedTime = 0;
     private float progress;
     private float speed;
     Animator animator;
@@ -35,11 +35,11 @@ public class FollowPath : MonoBehaviour
         speed = (startingPos - transform.position).magnitude / Time.deltaTime;
         animator.SetFloat("Speed", speed);
 
-        if (progress == 1) { Reset(); }
+        if (progress == 1) { ClearSpline(); }
     }
 
     // when complete/stopped, remove spline and reset time
-    public void Reset()
+    public void ClearSpline()
     {
         elapsedTime = 0;
         spline = null;
@@ -48,5 +48,10 @@ public class FollowPath : MonoBehaviour
     public void SetSpline(BezierSpline spline)
     {
         this.spline = spline;
+    }
+
+    public bool NavigationEmpty()
+    {
+        return spline == null && elapsedTime == 0f;
     }
 }

@@ -6,7 +6,7 @@ public class CheckResourceCollectableNode : NodeAgent
     {
         agent.currentTask = "Checking " + agent.GetFocusedResource() + " collectable";
 
-        if (agent.villageManager.GetGrid().FindClosestResource(agent.GetCellAtLocation(), agent.GetFocusedResource()) != null)
+        if (agent.villageManager.GetGrid().FindClosestResource(agent.GetCellAtLocation(), agent.GetFocusedResource(), agent.villageManager) != null)
         {
             currentState = State.Success;
             return currentState;

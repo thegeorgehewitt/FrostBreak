@@ -1,0 +1,56 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!1 &7169438719632885879
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 7225845642661451632}
+  - component: {fileID: 8682322900944995365}
+  m_Layer: 0
+  m_Name: VillageManager
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &7225845642661451632
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7169438719632885879}
+  serializedVersion: 2
+  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &8682322900944995365
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7169438719632885879}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 94c82375e5269cb4bb90c291079a8687, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  maxPopulation: 15
+  agentPrefab: {fileID: 5483955593582965112, guid: 1f66c27fc8f338941a59fdd6e3778ad1, type: 3}
+  splinePrefab: {fileID: 1647188954370679315, guid: 37d954ca01ff6c44dbe18ed79c2c0233, type: 3}
+  foodForGrowth: 8
+  resourceForFarm: {fileID: 11400000, guid: 831ba216e481a9f419c51a9939f83e2e, type: 2}
+  resourceForMine: {fileID: 11400000, guid: cc10610b82a947d4092f7993c91188ba, type: 2}
+  resourceForHouse: {fileID: 11400000, guid: bcf3a20dd97782342b1f0c6461a5a677, type: 2}
+  resourceForHouseUpgrade: {fileID: 11400000, guid: 45653961722e49948a2dc11aa26646eb, type: 2}
+  UIPrefab: {fileID: 5377109671168999515, guid: 1819261a32b615f458b0ed2f5098ff5d, type: 3}
+  villageUI: {fileID: 0}
