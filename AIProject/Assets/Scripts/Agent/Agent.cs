@@ -72,7 +72,7 @@ public class Agent : MonoBehaviour
 
         if (needDecayCoroutine == null)
         {
-            needDecayCoroutine = StartCoroutine("DegradeNeeds");
+            needDecayCoroutine = StartCoroutine(DegradeNeeds());
         }
 
         if (needsBar) needsBar.SetMaxValues(maxTemp, maxTemp, maxRest);
@@ -85,7 +85,7 @@ public class Agent : MonoBehaviour
         if (!isDegrading) // add other conditions
         {
             if (needDecayCoroutine != null) { StopCoroutine(needDecayCoroutine); }
-            needDecayCoroutine = StartCoroutine("DegradeNeeds");
+            needDecayCoroutine = StartCoroutine(DegradeNeeds());
         }
     }
 

@@ -38,6 +38,7 @@ public class WanderStrategy : IActionStrategy
     public void Start()
     {
         agent.aStarAgent.GoTo(agent.villageManager.GetGrid().GetRandomNavigable());
+        agent.animator.SetTrigger("StandUp");
     }
 
 }
@@ -59,6 +60,7 @@ public class MoveStrategy : IActionStrategy
     public void Start()
     {
         agent.aStarAgent.GoTo(target);
+        agent.animator.SetTrigger("StandUp");
     }
 
 }
@@ -69,17 +71,28 @@ public class IdleStrategy : IActionStrategy
     public bool Complete { get; private set; }
 
     readonly CountdownTimer timer;
+    readonly GoapAgent agent;
 
-    public IdleStrategy(float duration)
+    public IdleStrategy(float duration, GoapAgent agent)
     {
         timer = new CountdownTimer(duration);
         timer.OnTimerStart += () => Complete = false;
         timer.OnTimerStop += () => Complete = true;
+
+        this.agent = agent;
     }
 
-    public void Start() => timer.Start();
+    public void Start()
+    {
+        agent.animator.SetTrigger("StandUp");
+        timer.Start();
+    }
     public void Update() => timer.Tick();
-    public void Stop() => timer.Stop();
+    public void Stop()
+    {
+        timer.Stop();
+        agent.relaxed = true;
+    }
 
 }
 
@@ -103,7 +116,12 @@ public class EatStrategy : IActionStrategy
         this.agent = agent;
     }
 
-    public void Start() => timer.Start();
+    public void Start()
+    {
+        agent.animator.SetTrigger("StandUp");
+        agent.animator.SetTrigger("SitDown");
+        timer.Start();
+    }
     public void Update() => timer.Tick();
     public void Stop() => timer.Stop();
 
@@ -157,7 +175,10 @@ public class RestStrategy : IActionStrategy
         this.agent = agent;
     }
 
-    public void Start() => timer.Start();
+    public void Start()
+    {
+        timer.Start();
+    }
     public void Update() => timer.Tick();
     public void Stop() => timer.Stop();
 
@@ -305,6 +326,106 @@ public class CollectStoneStrategy : IActionStrategy
         {
             target = agent.villageManager.GetGrid().FindClosestResource(agent.GetCellAtLocation(), resourceGoal, agent.villageManager);
             agent.aStarAgent.GoTo(target);
+        }
+    }
+
+    public class StandUpStrategy : IActionStrategy
+    {
+        public bool CanPerform => !Complete;
+        public bool Complete {  get; private set; }
+
+        readonly GoapAgent agent;
+        readonly CountdownTimer timer;
+
+        public StandUpStrategy(float duration, GoapAgent agent)
+        {
+            this.agent = agent;
+
+            timer = new CountdownTimer(duration);
+            timer.OnTimerStart += () => Complete = false;
+            timer.OnTimerStop += AnimationEnded;
+        }
+
+        public void Start()
+        {
+            timer.Start();
+            agent.animator.ResetTrigger("SitDown");
+            agent.animator.ResetTrigger("LayDown");
+            agent.animator.SetTrigger("StandUp");
+        }
+        public void Update() => timer.Tick();
+        public void Stop() => timer.Stop();
+
+        private void AnimationEnded()
+        {
+            Complete = true;
+            agent.animState = AnimationState.Standing;
+        }
+    }
+
+    public class LieDownStrategy : IActionStrategy
+    {
+        public bool CanPerform => !Complete;
+        public bool Complete {  get; private set; }
+
+        readonly GoapAgent agent;
+        readonly CountdownTimer timer;
+
+        public LieDownStrategy(float duration, GoapAgent agent)
+        {
+            this.agent = agent;
+
+            timer = new CountdownTimer(duration);
+            timer.OnTimerStart += () => Complete = false;
+            timer.OnTimerStop += AnimationEnded;
+        }
+
+        public void Start()
+        {
+            timer.Start();
+            agent.animator.ResetTrigger("StandUp");
+            agent.animator.SetTrigger("LayDown");
+        }
+        public void Update() => timer.Tick();
+        public void Stop() => timer.Stop();
+
+        private void AnimationEnded()
+        {
+            Complete = true;
+            agent.animState = AnimationState.Lying;
+        }
+    }
+
+    public class SitDownStrategy : IActionStrategy
+    {
+        public bool CanPerform => !Complete;
+        public bool Complete {  get; private set; }
+
+        readonly GoapAgent agent;
+        readonly CountdownTimer timer;
+
+        public SitDownStrategy(float duration, GoapAgent agent)
+        {
+            this.agent = agent;
+
+            timer = new CountdownTimer(duration);
+            timer.OnTimerStart += () => Complete = false;
+            timer.OnTimerStop += AnimationEnded;
+        }
+
+        public void Start()
+        {
+            timer.Start();
+            agent.animator.ResetTrigger("StandUp");
+            agent.animator.SetTrigger("SitDown");
+        }
+        public void Update() => timer.Tick();
+        public void Stop() => timer.Stop();
+
+        private void AnimationEnded()
+        {
+            Complete = true;
+            agent.animState = AnimationState.Sitting;
         }
     }
 }

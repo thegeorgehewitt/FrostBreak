@@ -5,6 +5,7 @@ public class AgentGoal
     public string Name { get; }
     public float Priority { get; private set; }
     public HashSet<AgentBelief> DesiredEffects { get; } = new();
+    public HashSet<AgentBelief> RequiredEffects { get; } = new();
 
     AgentGoal(string name)
     {
@@ -23,6 +24,12 @@ public class AgentGoal
         public Builder WithPriority(float priority)
         {
             goal.Priority = priority;
+            return this;
+        }
+
+        public Builder WithRequiredEffect(AgentBelief effect)
+        {
+            goal.RequiredEffects.Add(effect);
             return this;
         }
 

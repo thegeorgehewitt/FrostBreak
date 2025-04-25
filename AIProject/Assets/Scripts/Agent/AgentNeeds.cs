@@ -1,6 +1,7 @@
 using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.InputSystem.EnhancedTouch;
 
 public class AgentNeeds : MonoBehaviour
 {
@@ -14,12 +15,7 @@ public class AgentNeeds : MonoBehaviour
     [SerializeField] private float restDegradeRate = 0.2f;
     [SerializeField] public float Rest { get; private set; }
     [SerializeField] private float maxRest = 50;
-    private Coroutine warmUpCoroutine = null;
-    private bool isWarming;
-    private Coroutine restUpCoroutine = null;
-    private bool isResting;
-    private Coroutine needDecayCoroutine = null;
-    private bool isDegrading = false;
+
     [SerializeField] private NeedBar needsBar;
 
 
@@ -37,11 +33,15 @@ public class AgentNeeds : MonoBehaviour
 
     private void Start()
     {
-        Hunger = maxHunger;
-        Rest = maxRest;
-        Temp = maxTemp;
+        Hunger = 20;
+        Rest = 20;
+        Temp = 20;
 
         needsBar.SetMaxValues(maxHunger, maxTemp, maxRest);
+
+        needsBar.SetHunger(Hunger);
+        needsBar.SetRest(Rest);
+        needsBar.SetTemp(Temp);
     }
 
     public void ChangeTemp(float change)

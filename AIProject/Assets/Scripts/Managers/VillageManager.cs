@@ -17,6 +17,7 @@ public class VillageManager : MonoBehaviour
     private int currentPopulation = 0;
     [SerializeField] private int maxPopulation = 10;
     [SerializeField] private Agent agentPrefab;
+    [SerializeField] private GoapAgent goapAgentPrefab;
     [SerializeField] private BezierSpline splinePrefab;
     private HexCell taskAgentCell;
 
@@ -67,8 +68,8 @@ public class VillageManager : MonoBehaviour
 
         foreach (ResourceType resourceType in villageResources.Keys)
         {
-            grid.GetCampfireCell(this).GetStore(resourceType).Initialise();
-            grid.GetCampfireCell(this).GetStore(resourceType).UpdateObjects(villageResources[resourceType]);
+            campCell.GetStore(resourceType).Initialise();
+            campCell.GetStore(resourceType).UpdateObjects(villageResources[resourceType]);
         }
 
         goapAgents = FindObjectsOfType<GoapAgent>().ToList();
@@ -79,8 +80,13 @@ public class VillageManager : MonoBehaviour
                 agent.villageManager = this;
             }
         }
-        NewAgent();
-        NewAgent();
+
+        NewGoapAgent().roles.Add(Roles.CollectFood);
+        NewGoapAgent().roles.Add(Roles.CollectWood);
+        NewGoapAgent().roles.Add(Roles.CollectStone);
+        //NewGoapAgent();
+        //NewAgent();
+        //NewAgent();
     }
 
     #endregion
@@ -99,6 +105,22 @@ public class VillageManager : MonoBehaviour
         newAgent.name = "Agent" + agents.Count;
         newSpline.name = newAgent.name + "Spline";
         villageUI.GetComponent<UpdateVillageUI>().UpdatePopulation(currentPopulation);
+    }
+    
+    // create new goap agent
+    public GoapAgent NewGoapAgent()
+    {
+        GoapAgent newAgent = Instantiate<GoapAgent>(goapAgentPrefab, grid.GetRandomNavigable().transform.position, Quaternion.identity, null);
+        BezierSpline newSpline = Instantiate<BezierSpline>(splinePrefab, grid.transform);
+        newAgent.Initialise(this, newSpline);
+
+        goapAgents.Add(newAgent);
+        currentPopulation = agents.Count() + goapAgents.Count();
+        newAgent.name = "Agent" + agents.Count;
+        newSpline.name = newAgent.name + "Spline";
+        villageUI.GetComponent<UpdateVillageUI>().UpdatePopulation(currentPopulation);
+
+        return newAgent;
     }
 
     public void AgentDeath(Agent agent)
@@ -148,6 +170,11 @@ public class VillageManager : MonoBehaviour
         return grid;
     }
 
+    public HexCell GetCampfire()
+    {
+        return campCell;
+    }
+
     // return quantity of food
     public bool GetResourceStored(ResourceType type)
     {
@@ -161,7 +188,7 @@ public class VillageManager : MonoBehaviour
 
         if (type == ResourceType.Food)
         {
-            grid.GetCampfireCell(this).GetStore(ResourceType.Food).UpdateObjects(villageResources[type]);
+            campCell.GetStore(ResourceType.Food).UpdateObjects(villageResources[type]);
         }
     }
 
@@ -314,7 +341,7 @@ public class VillageManager : MonoBehaviour
 
     public Land GetRestPlace(HexCell currentCell)
     {
-        if (houseList.Count == 0) return grid.GetCampfireCell(this) as Land;
+        if (houseList.Count == 0) return campCell as Land;
 
         taskAgentCell = currentCell;
 
@@ -326,7 +353,7 @@ public class VillageManager : MonoBehaviour
             if (house.SpaceForRest()) return house;
         }
 
-        return grid.GetCampfireCell(this) as Land;
+        return campCell as Land;
     }
 
     public int CompareDistances(HexCell cell1, HexCell cell2)

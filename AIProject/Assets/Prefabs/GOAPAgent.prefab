@@ -2645,14 +2645,14 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 526fe4885330a8347a292394b086604d, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  chaseSensor: {fileID: 0}
-  foodSensor: {fileID: 0}
+  exampleSensor: {fileID: 0}
   villageManager: {fileID: 0}
   agentNeeds: {fileID: 2271488977997404361}
   aStarAgent: {fileID: 0}
   groundLayer:
     serializedVersion: 2
     m_Bits: 64
+  animator: {fileID: 4541121664254368054}
 --- !u!114 &2271488977997404361
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -2671,7 +2671,7 @@ MonoBehaviour:
   maxTemp: 40
   restDegradeRate: 0.2
   maxRest: 50
-  needsBar: {fileID: 0}
+  needsBar: {fileID: 283359164631787676}
 --- !u!114 &4140851375615754454
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -2690,7 +2690,7 @@ MonoBehaviour:
   end: {fileID: 0}
   groundLayer:
     serializedVersion: 2
-    m_Bits: 0
+    m_Bits: 64
 --- !u!1 &8944282069409863634
 GameObject:
   m_ObjectHideFlags: 0
@@ -3253,6 +3253,17 @@ PrefabInstance:
       insertIndex: -1
       addedObject: {fileID: 8328478008120185201}
   m_SourcePrefab: {fileID: 100100000, guid: a37c6dd1415982f468431f52690b7303, type: 3}
+--- !u!114 &283359164631787676 stripped
+MonoBehaviour:
+  m_CorrespondingSourceObject: {fileID: 3558270920802550036, guid: a37c6dd1415982f468431f52690b7303, type: 3}
+  m_PrefabInstance: {fileID: 3643189054024149384}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3c161a60b881e1943ad8dc502ac4d6aa, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
 --- !u!114 &5649921435355796675 stripped
 MonoBehaviour:
   m_CorrespondingSourceObject: {fileID: 9000365480829795659, guid: a37c6dd1415982f468431f52690b7303, type: 3}

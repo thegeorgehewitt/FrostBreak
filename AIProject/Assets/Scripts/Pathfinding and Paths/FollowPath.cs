@@ -22,7 +22,11 @@ public class FollowPath : MonoBehaviour
     // if spline is assigned, move along
     void Update()
     {
-        if (spline == null) { return; }
+        if (spline == null)
+        {
+            animator.SetFloat("Speed", 0);
+            return;
+        }
 
         elapsedTime += Time.deltaTime;
         progress = Mathf.Clamp01(elapsedTime / (tileDuration * spline.GetLength() / 3) /* since the duration should be longer for longer paths */);

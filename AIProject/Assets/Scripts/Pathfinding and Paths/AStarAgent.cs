@@ -20,6 +20,11 @@ public class AStarAgent : MonoBehaviour
         followPath = GetComponent<FollowPath>();
     }
 
+    public void Initialise(BezierSpline spline)
+    {
+        this.spline = spline;
+    }
+
     #endregion
 
     #region pathfinding and location

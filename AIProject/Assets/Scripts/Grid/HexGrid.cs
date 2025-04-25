@@ -21,13 +21,11 @@ public class HexGrid : MonoBehaviour
     [SerializeField] private int numberOfVillages = 1;
     [SerializeField] private float hillAbundance = 20;
     [SerializeField] private float woodsAbundance = 40;
-    [SerializeField] private float foodAbundance = 10;
     [SerializeField] private float landFertility = 60;
 
     List<Vector3> campfirePositions = new List<Vector3>();
     private Dictionary<VillageManager, HexCell> campCells = new();
     [SerializeField] private GameObject villageManagerPrefab;
-    //[SerializeField] private GameObject villageInfoContainer;
 
     // canvas for drawing coordinates
     private Canvas gridCanvas;

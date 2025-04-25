@@ -7,6 +7,7 @@ public class AgentAction
     public float Cost { get; private set; }
 
     public HashSet<AgentBelief> Preconditions { get; } = new();
+    public HashSet<AgentBelief> RequiredEffects { get; } = new();
     public HashSet<AgentBelief> Effects { get; } = new();
 
     IActionStrategy strategy;
@@ -28,10 +29,19 @@ public class AgentAction
 
         if (!strategy.Complete) return; // if not complete, reutrn and continue running
 
-        foreach (AgentBelief effect in Effects) // apply effects of action
+
+        foreach (AgentBelief effect in RequiredEffects) // apply effects of action
         {
-            effect.Evaluate();
+            if(!effect.Evaluate())
+            {
+                Start();
+            }
         }
+
+        //foreach (AgentBelief effect in Effects)
+        //{
+        //    effect.Evaluate();
+        //}
     }
 
     public void Stop() => strategy.Stop();
@@ -63,6 +73,12 @@ public class AgentAction
         public Builder AddPrecondition(AgentBelief condition)
         {
             action.Preconditions.Add(condition);
+            return this;
+        }
+
+        public Builder WithRequiredEffect(AgentBelief effect)
+        {
+            action.RequiredEffects.Add(effect);
             return this;
         }
 
