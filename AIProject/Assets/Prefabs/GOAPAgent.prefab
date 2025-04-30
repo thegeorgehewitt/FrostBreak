@@ -2518,9 +2518,9 @@ GameObject:
   - component: {fileID: 8645146124637680191}
   - component: {fileID: 4305199443391395261}
   - component: {fileID: -7498718755677538635}
-  - component: {fileID: 6901400973515522006}
   - component: {fileID: 2271488977997404361}
   - component: {fileID: 4140851375615754454}
+  - component: {fileID: 8907750423817418396}
   m_Layer: 0
   m_Name: GOAPAgent
   m_TagString: Untagged
@@ -2633,26 +2633,6 @@ Rigidbody:
   m_Interpolate: 0
   m_Constraints: 0
   m_CollisionDetection: 1
---- !u!114 &6901400973515522006
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 8828731458276975410}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 526fe4885330a8347a292394b086604d, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  exampleSensor: {fileID: 0}
-  villageManager: {fileID: 0}
-  agentNeeds: {fileID: 2271488977997404361}
-  aStarAgent: {fileID: 0}
-  groundLayer:
-    serializedVersion: 2
-    m_Bits: 64
-  animator: {fileID: 4541121664254368054}
 --- !u!114 &2271488977997404361
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -2691,6 +2671,28 @@ MonoBehaviour:
   groundLayer:
     serializedVersion: 2
     m_Bits: 64
+--- !u!114 &8907750423817418396
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8828731458276975410}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 31d07bc505d3b114182c1fefcd0d278c, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  exampleSensor: {fileID: 0}
+  villageManager: {fileID: 0}
+  agentNeeds: {fileID: 0}
+  relaxed: 0
+  aStarAgent: {fileID: 0}
+  groundLayer:
+    serializedVersion: 2
+    m_Bits: 64
+  animator: {fileID: 0}
+  animState: 0
 --- !u!1 &8944282069409863634
 GameObject:
   m_ObjectHideFlags: 0

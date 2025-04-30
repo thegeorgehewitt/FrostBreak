@@ -1,4 +1,5 @@
-﻿using Unity.VisualScripting;
+﻿using System.Linq;
+using Unity.VisualScripting;
 using UnityEngine;
 using UnityEngine.AI;
 
@@ -23,14 +24,16 @@ public interface IActionStrategy
     }
 }
 
+#region Villager Strategies
+
 public class WanderStrategy : IActionStrategy
 {
-    readonly GoapAgent agent;
+    readonly GoapVillager agent;
 
     public bool CanPerform => !Complete;
     public bool Complete => agent.aStarAgent.NavigationEmpty(); // check if path complete/invalid
 
-    public WanderStrategy(GoapAgent agent)
+    public WanderStrategy(GoapVillager agent)
     {
         this.agent = agent;
     }
@@ -38,7 +41,7 @@ public class WanderStrategy : IActionStrategy
     public void Start()
     {
         agent.aStarAgent.GoTo(agent.villageManager.GetGrid().GetRandomNavigable());
-        agent.animator.SetTrigger("StandUp");
+        //agent.animator.SetTrigger("StandUp");
     }
 
 }
@@ -48,10 +51,10 @@ public class MoveStrategy : IActionStrategy
     public bool CanPerform => !Complete;
     public bool Complete => agent.aStarAgent.NavigationEmpty(); // check if path complete/invalid
 
-    readonly GoapAgent agent;
+    readonly GoapVillager agent;
     readonly HexCell target;
 
-    public MoveStrategy(GoapAgent agent, HexCell target)
+    public MoveStrategy(GoapVillager agent, HexCell target)
     {
         this.agent = agent;
         this.target = target;
@@ -60,7 +63,7 @@ public class MoveStrategy : IActionStrategy
     public void Start()
     {
         agent.aStarAgent.GoTo(target);
-        agent.animator.SetTrigger("StandUp");
+        //agent.animator.SetTrigger("StandUp");
     }
 
 }
@@ -71,9 +74,9 @@ public class IdleStrategy : IActionStrategy
     public bool Complete { get; private set; }
 
     readonly CountdownTimer timer;
-    readonly GoapAgent agent;
+    readonly GoapVillager agent;
 
-    public IdleStrategy(float duration, GoapAgent agent)
+    public IdleStrategy(float duration, GoapVillager agent)
     {
         timer = new CountdownTimer(duration);
         timer.OnTimerStart += () => Complete = false;
@@ -84,7 +87,7 @@ public class IdleStrategy : IActionStrategy
 
     public void Start()
     {
-        agent.animator.SetTrigger("StandUp");
+        //agent.animator.SetTrigger("StandUp");
         timer.Start();
     }
     public void Update() => timer.Tick();
@@ -105,9 +108,9 @@ public class EatStrategy : IActionStrategy
     public bool Complete { get; private set; }
 
     readonly CountdownTimer timer;
-    readonly GoapAgent agent;
+    readonly GoapVillager agent;
 
-    public EatStrategy(float duration, GoapAgent agent)
+    public EatStrategy(float duration, GoapVillager agent)
     {
         timer = new CountdownTimer(duration);
         timer.OnTimerStart += () => Complete = false;
@@ -118,8 +121,8 @@ public class EatStrategy : IActionStrategy
 
     public void Start()
     {
-        agent.animator.SetTrigger("StandUp");
-        agent.animator.SetTrigger("SitDown");
+        //agent.animator.SetTrigger("StandUp");
+        //agent.animator.SetTrigger("SitDown");
         timer.Start();
     }
     public void Update() => timer.Tick();
@@ -143,7 +146,7 @@ public class WarmUpStrategy : IActionStrategy
 
     readonly CountdownTimer timer;
 
-    public WarmUpStrategy(float duration, GoapAgent agent)
+    public WarmUpStrategy(float duration, GoapVillager agent)
     {
         timer = new CountdownTimer(duration);
         timer.OnTimerStart += () => Complete = false;
@@ -164,9 +167,9 @@ public class RestStrategy : IActionStrategy
     public bool Complete { get; private set; }
 
     readonly CountdownTimer timer;
-    readonly GoapAgent agent;
+    readonly GoapVillager agent;
 
-    public RestStrategy(float duration, GoapAgent agent)
+    public RestStrategy(float duration, GoapVillager agent)
     {
         timer = new CountdownTimer(duration);
         timer.OnTimerStart += () => Complete = false;
@@ -197,10 +200,10 @@ public class CollectFoodStrategy : IActionStrategy
     public bool CanPerform => true;
     public bool Complete { get; private set; }
     
-    readonly GoapAgent agent;
+    readonly GoapVillager agent;
     readonly CountdownTimer timer;
 
-    public CollectFoodStrategy(float duration, GoapAgent agent)
+    public CollectFoodStrategy(float duration, GoapVillager agent)
     {
         timer = new CountdownTimer(duration);
         timer.OnTimerStart += () => Complete = false;
@@ -220,6 +223,9 @@ public class CollectFoodStrategy : IActionStrategy
         agent.GetCellAtLocation(agent.transform.position).UpdateResource(ResourceType.Food, -1);
         agent.villageManager.ChangeResource(ResourceType.Food, 1);
         agent.villageManager.GetGrid().GetCampfireCell(agent.villageManager).UpdateResource(ResourceType.Food, 1);
+
+        agent.OnRoleComplete?.Invoke();
+        agent.roles.Remove(Roles.CollectFood);
     }
 }
 /// <summary>
@@ -230,10 +236,10 @@ public class CollectWoodStrategy : IActionStrategy
     public bool CanPerform => true;
     public bool Complete { get; private set; }
     
-    readonly GoapAgent agent;
+    readonly GoapVillager agent;
     readonly CountdownTimer timer;
 
-    public CollectWoodStrategy(float duration, GoapAgent agent)
+    public CollectWoodStrategy(float duration, GoapVillager agent)
     {
         timer = new CountdownTimer(duration);
         timer.OnTimerStart += () => Complete = false;
@@ -252,6 +258,9 @@ public class CollectWoodStrategy : IActionStrategy
         agent.GetCellAtLocation(agent.transform.position).UpdateResource(ResourceType.Wood, -1);
         agent.villageManager.ChangeResource(ResourceType.Wood, 1);
         agent.villageManager.GetGrid().GetCampfireCell(agent.villageManager).UpdateResource(ResourceType.Wood, 1);
+
+        agent.OnRoleComplete?.Invoke();
+        agent.roles.Remove(Roles.CollectWood);
     }
 }
 /// <summary>
@@ -262,10 +271,10 @@ public class CollectStoneStrategy : IActionStrategy
     public bool CanPerform => true;
     public bool Complete { get; private set; }
     
-    readonly GoapAgent agent;
+    readonly GoapVillager agent;
     readonly CountdownTimer timer;
 
-    public CollectStoneStrategy(float duration, GoapAgent agent)
+    public CollectStoneStrategy(float duration, GoapVillager agent)
     {
         timer = new CountdownTimer(duration);
         timer.OnTimerStart += () => Complete = false;
@@ -284,18 +293,20 @@ public class CollectStoneStrategy : IActionStrategy
         agent.GetCellAtLocation(agent.transform.position).UpdateResource(ResourceType.Stone, -1);
         agent.villageManager.ChangeResource(ResourceType.Stone, 1);
         agent.villageManager.GetGrid().GetCampfireCell(agent.villageManager).UpdateResource(ResourceType.Stone, 1);
+
+        agent.OnRoleComplete?.Invoke();
+        agent.roles.Remove(Roles.CollectStone);
     }
 
-    
     public class GoToStrategy : IActionStrategy
     {
         public bool CanPerform => agent.aStarAgent.GetSpline() != null;
         public bool Complete => agent.GetCellAtLocation() == target;
 
-        readonly GoapAgent agent;
+        readonly GoapVillager agent;
         readonly HexCell target;
 
-        public GoToStrategy(GoapAgent agent, HexCell target)
+        public GoToStrategy(GoapVillager agent, HexCell target)
         {
             this.agent = agent;
             this.target = target;
@@ -312,11 +323,11 @@ public class CollectStoneStrategy : IActionStrategy
         public bool CanPerform => !Complete;
         public bool Complete => agent.aStarAgent.NavigationEmpty();
 
-        readonly GoapAgent agent;
+        readonly GoapVillager agent;
         readonly ResourceType resourceGoal;
         private HexCell target;
 
-        public GoToResourceStrategy(GoapAgent agent, ResourceType resourceGoal)
+        public GoToResourceStrategy(GoapVillager agent, ResourceType resourceGoal)
         {
             this.agent = agent;
             this.resourceGoal = resourceGoal;
@@ -334,10 +345,10 @@ public class CollectStoneStrategy : IActionStrategy
         public bool CanPerform => !Complete;
         public bool Complete {  get; private set; }
 
-        readonly GoapAgent agent;
+        readonly GoapVillager agent;
         readonly CountdownTimer timer;
 
-        public StandUpStrategy(float duration, GoapAgent agent)
+        public StandUpStrategy(float duration, GoapVillager agent)
         {
             this.agent = agent;
 
@@ -368,10 +379,10 @@ public class CollectStoneStrategy : IActionStrategy
         public bool CanPerform => !Complete;
         public bool Complete {  get; private set; }
 
-        readonly GoapAgent agent;
+        readonly GoapVillager agent;
         readonly CountdownTimer timer;
 
-        public LieDownStrategy(float duration, GoapAgent agent)
+        public LieDownStrategy(float duration, GoapVillager agent)
         {
             this.agent = agent;
 
@@ -401,10 +412,10 @@ public class CollectStoneStrategy : IActionStrategy
         public bool CanPerform => !Complete;
         public bool Complete {  get; private set; }
 
-        readonly GoapAgent agent;
+        readonly GoapVillager agent;
         readonly CountdownTimer timer;
 
-        public SitDownStrategy(float duration, GoapAgent agent)
+        public SitDownStrategy(float duration, GoapVillager agent)
         {
             this.agent = agent;
 
@@ -428,4 +439,196 @@ public class CollectStoneStrategy : IActionStrategy
             agent.animState = AnimationState.Sitting;
         }
     }
+
+    #endregion
+
+
+    #region Village Strategies
+
+    public class AddAgentStrategy : IActionStrategy
+    {
+        readonly VillageManager village;
+
+        public bool CanPerform => !Complete;
+        public bool Complete { get; private set; }
+
+        public AddAgentStrategy(VillageManager village)
+        {
+            this.village = village;
+        }
+
+        public void Start()
+        {
+            village.NewGoapVillager();
+            Complete = true;
+        }
+    }
+
+    public class AddHouseStrategy : IActionStrategy
+    {
+        readonly VillageManager village;
+        readonly ResourcesForBuilding resources;
+
+        public bool CanPerform => !Complete;
+        public bool Complete { get; private set; }
+
+        public AddHouseStrategy(VillageManager village, ResourcesForBuilding resources)
+        {
+            this.village = village;
+            this.resources = resources;
+        }
+
+        public void Start()
+        {
+            village.NewHouse();
+            village.RemoveUsedResource(resources);
+            Complete = true;
+        }
+    }
+
+    public class UpgradeHouseStrategy : IActionStrategy
+    {
+        readonly VillageManager village;
+        readonly ResourcesForBuilding resources;
+
+        public bool CanPerform => !Complete;
+        public bool Complete { get; private set; }
+
+        public UpgradeHouseStrategy(VillageManager village, ResourcesForBuilding resources)
+        {
+            this.village = village;
+            this.resources = resources;
+        }
+
+        public void Start()
+        {
+            if(village.UpgradeHouse())
+            {
+                village.RemoveUsedResource(resources);
+            }
+            Complete = true;
+        }
+    }
+    
+    public class AddFarmStrategy : IActionStrategy
+    {
+        readonly VillageManager village;
+        readonly ResourcesForBuilding resources;
+
+        public bool CanPerform => !Complete;
+        public bool Complete { get; private set; }
+
+        public AddFarmStrategy(VillageManager village, ResourcesForBuilding resources)
+        {
+            this.village = village;
+            this.resources = resources;
+        }
+
+        public void Start()
+        {
+            village.NewFarm();
+            village.RemoveUsedResource(resources);
+            Complete = true;
+        }
+    }
+    
+    public class AddMineStrategy : IActionStrategy
+    {
+        readonly VillageManager village;
+        readonly ResourcesForBuilding resources;
+
+        public bool CanPerform => !Complete;
+        public bool Complete { get; private set; }
+
+        public AddMineStrategy(VillageManager village, ResourcesForBuilding resources)
+        {
+            this.village = village;
+            this.resources = resources;
+        }
+
+        public void Start()
+        {
+            village.NewMine();
+            village.RemoveUsedResource(resources);
+            Complete = true;
+        }
+    }
+
+    public class AssignWoodRoleStrategy : IActionStrategy
+    {
+        readonly VillageManager village;
+        private GoapVillager selectedVillager;
+
+        public bool CanPerform => !Complete;
+        public bool Complete { get; private set; }
+
+        public AssignWoodRoleStrategy(VillageManager village)
+        {
+            this.village = village;
+        }
+
+        public void Start()
+        {
+            selectedVillager = village.AvailableVillagers.First();
+            selectedVillager.roles.Add(Roles.CollectWood);
+
+            selectedVillager.OnRoleComplete.AddListener(() => Complete = true);
+        }
+    }
+
+    public class AssignFoodRoleStrategy : IActionStrategy
+    {
+        readonly VillageManager village;
+        private GoapVillager selectedVillager;
+
+        public bool CanPerform => !Complete;
+        public bool Complete { get; private set; }
+
+        public AssignFoodRoleStrategy(VillageManager village)
+        {
+            this.village = village;
+        }
+
+        public void Start()
+        {
+            selectedVillager = village.AvailableVillagers.First();
+            selectedVillager.roles.Add(Roles.CollectFood);
+
+            selectedVillager.OnRoleComplete.AddListener(Stop);
+        }
+
+        public void Stop()
+        {
+            Complete = true;
+        }
+    }
+
+    public class AssignStoneRoleStrategy : IActionStrategy
+    {
+        readonly VillageManager village;
+        private GoapVillager selectedVillager;
+
+        public bool CanPerform => !Complete;
+        public bool Complete { get; private set; }
+
+        public AssignStoneRoleStrategy(VillageManager village)
+        {
+            this.village = village;
+        }
+
+        public void Start()
+        {
+            selectedVillager = village.AvailableVillagers.First();
+            selectedVillager.roles.Add(Roles.CollectStone);
+
+            selectedVillager.OnRoleComplete.AddListener(Stop);
+        }
+
+        public void Stop()
+        {
+            Complete = true;
+        }
+    }
+
+    #endregion
 }

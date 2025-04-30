@@ -8,10 +8,12 @@ using UnityEngine;
 public class TimeManager : MonoBehaviour
 {
     [SerializeField] private float timeSpeed = 2f;
-    public bool IsNight => (timeElapsed + (6 * incrementsPassed)) / 144 < 0.25 || (timeElapsed + (6 * incrementsPassed)) / 144 > 0.75;
+    public bool IsNight => incrementsPassed > 14;
     private float timeElapsed;
     private int incrementsPassed = 0;
     private LightCycle lightCycle;
+
+    private GameState gameState;
 
 
     #region setup
@@ -63,6 +65,8 @@ public class TimeManager : MonoBehaviour
 
     void AdvanceTimeHour()
     {
+        if (IsNight && gameState == GameState.DayStart) GameManager.instance.UpdateState(GameState.DayEnd);
+
         // update time-based actions
         if (GameManager.instance.GetGrid())
         {
@@ -91,13 +95,17 @@ public class TimeManager : MonoBehaviour
     // funcitonality related to change of game state
     private void GameManagerOnStateChanged(GameState state)
     {
+        if (state != GameState.Initialise && state == gameState) return;
+
+        gameState = state;
+
         switch (state)
         {
             case GameState.Initialise:
                 Initialise();
                 break;
             case GameState.DayStart:
-                timeElapsed = 0f;
+                //timeElapsed = 0f;
                 break;
             case GameState.DayEnd:
                 break;

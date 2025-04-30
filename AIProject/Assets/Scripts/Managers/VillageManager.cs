@@ -11,159 +11,126 @@ using UnityEngine.UI;
 
 public class VillageManager : MonoBehaviour
 {
-    // population and characters
-    private List<Agent> agents = new();
-    private List<GoapAgent> goapAgents = new();
-    private int currentPopulation = 0;
-    [SerializeField] private int maxPopulation = 10;
-    [SerializeField] private Agent agentPrefab;
-    [SerializeField] private GoapAgent goapAgentPrefab;
-    [SerializeField] private BezierSpline splinePrefab;
-    private HexCell taskAgentCell;
-
-    // resources
-    private Dictionary<ResourceType, int> villageResources;
-    [SerializeField] private int foodForGrowth;
-    private int farmQuantity = 0;
-    private int mineQuantity = 0;
-    private int houseQuantity = 0;
-    private List<Land> houseList = new List<Land>();
-    private int houseCapacity = 0;
-    [SerializeField] private ResourcesForBuilding resourceForFarm;
-    [SerializeField] private ResourcesForBuilding resourceForMine;
-    [SerializeField] private ResourcesForBuilding resourceForHouse;
-    [SerializeField] private ResourcesForBuilding resourceForHouseUpgrade;
-    private readonly int storageLimit = 50;
-
-    // UI
-    [SerializeField] private GameObject UIPrefab;
-    [SerializeField] private GameObject villageUI;
-
-    // world
+    [Header("World References")]
     private HexGrid grid;
     private HexCell campCell;
 
-    //private BehaviourTreeVillage tree;
+    [Header("Villagers")]
+    [SerializeField] private int maxPopulation = 10;
+    [SerializeField] private Agent agentPrefab;
+    [SerializeField] private GoapVillager goapVillagerPrefab;
+    [SerializeField] private BezierSpline splinePrefab;
+    private List<GoapVillager> goapVillagers = new();
+    public int CurrentPopulation => goapVillagers.Count;
+    public List<GoapVillager> AvailableVillagers => goapVillagers.Where(v => v.roles.Count() == 0).ToList();
+    private HexCell taskAgentCell;
+
+    [Header("Resources")]
+    private Dictionary<ResourceType, int> villageResources = new Dictionary<ResourceType, int>() {{ResourceType.Wood, 0}, {ResourceType.Stone, 0}, {ResourceType.Food, 0}};
+    private readonly int storageLimit = 50;
+
+    private List<Land> houseList = new List<Land>();
+
+    [Header("UI")]
+    [SerializeField] private GameObject UIPrefab;
+    [SerializeField] private GameObject villageUI;
+
 
     #region setup
 
     // set up village manager and UI
     public void Initialise(GameObject villageInfoHolder)
     {
-        villageResources = new Dictionary<ResourceType, int>()
-        {
-            {ResourceType.Wood, 0}, {ResourceType.Stone, 0}, {ResourceType.Food, 0}
-        };
-
-        foodForGrowth = 15;
-
+        // get world references
         grid = FindObjectOfType<HexGrid>();
-
         campCell = grid.GetCampfireCell(this);
 
+
+        // set up village UI
         villageUI = Instantiate(UIPrefab, Vector3.zero, Quaternion.identity);
         villageUI.transform.SetParent(villageInfoHolder.transform, false);
         LayoutRebuilder.ForceRebuildLayoutImmediate(villageInfoHolder.transform as RectTransform);
-        villageUI.GetComponent<UpdateVillageUI>().Initialise(villageResources[ResourceType.Food], villageResources[ResourceType.Wood], villageResources[ResourceType.Stone], currentPopulation);
+        villageUI.GetComponent<UpdateVillageUI>().Initialise(villageResources[ResourceType.Food], villageResources[ResourceType.Wood], villageResources[ResourceType.Stone], CurrentPopulation);
 
+
+        // intitialise stores
         foreach (ResourceType resourceType in villageResources.Keys)
         {
             campCell.GetStore(resourceType).Initialise();
             campCell.GetStore(resourceType).UpdateObjects(villageResources[resourceType]);
         }
 
-        goapAgents = FindObjectsOfType<GoapAgent>().ToList();
-        foreach (GoapAgent agent in goapAgents)
-        {
-            if(agent.villageManager == null)
-            {
-                agent.villageManager = this;
-            }
-        }
 
-        NewGoapAgent().roles.Add(Roles.CollectFood);
-        NewGoapAgent().roles.Add(Roles.CollectWood);
-        NewGoapAgent().roles.Add(Roles.CollectStone);
-        //NewGoapAgent();
-        //NewAgent();
-        //NewAgent();
+        // spawn agents
+        NewGoapVillager()/*.roles.Add(Roles.CollectFood)*/;
+        NewGoapVillager()/*.roles.Add(Roles.CollectWood)*/;
+        NewGoapVillager()/*.roles.Add(Roles.CollectStone)*/;
+
+        GetComponent<GoapVillage>().Initialise(this);
     }
 
     #endregion
 
     #region create/destroy agent
 
-    // create new agent
-    public void NewAgent()
-    {
-        Agent newAgent = Instantiate<Agent>(agentPrefab, grid.GetRandomNavigable().transform.position, Quaternion.identity, null);
-        BezierSpline newSpline = Instantiate<BezierSpline>(splinePrefab, grid.transform);
-        newAgent.Initialise(this, newSpline);
-
-        agents.Add(newAgent);
-        currentPopulation = agents.Count() + goapAgents.Count();
-        newAgent.name = "Agent" + agents.Count;
-        newSpline.name = newAgent.name + "Spline";
-        villageUI.GetComponent<UpdateVillageUI>().UpdatePopulation(currentPopulation);
-    }
-    
     // create new goap agent
-    public GoapAgent NewGoapAgent()
+    public GoapVillager NewGoapVillager()
     {
-        GoapAgent newAgent = Instantiate<GoapAgent>(goapAgentPrefab, grid.GetRandomNavigable().transform.position, Quaternion.identity, null);
+        GoapVillager newAgent = Instantiate<GoapVillager>(goapVillagerPrefab, grid.GetRandomNavigable().transform.position, Quaternion.identity, null);
         BezierSpline newSpline = Instantiate<BezierSpline>(splinePrefab, grid.transform);
         newAgent.Initialise(this, newSpline);
 
-        goapAgents.Add(newAgent);
-        currentPopulation = agents.Count() + goapAgents.Count();
-        newAgent.name = "Agent" + agents.Count;
+        goapVillagers.Add(newAgent);
+        newAgent.name = "Agent" + CurrentPopulation;
         newSpline.name = newAgent.name + "Spline";
-        villageUI.GetComponent<UpdateVillageUI>().UpdatePopulation(currentPopulation);
+        villageUI.GetComponent<UpdateVillageUI>().UpdatePopulation(CurrentPopulation);
 
         return newAgent;
     }
-
-    public void AgentDeath(Agent agent)
-    {
-        agents.Remove(agent);
-        currentPopulation = agents.Count() + goapAgents.Count();
-        villageUI.GetComponent<UpdateVillageUI>().UpdatePopulation(currentPopulation);
-    }
     
-    public void AgentDeath(GoapAgent agent)
+    public void AgentDeath(GoapVillager agent)
     {
-        goapAgents.Remove(agent);
-        currentPopulation = agents.Count() + goapAgents.Count();
-        villageUI.GetComponent<UpdateVillageUI>().UpdatePopulation(currentPopulation);
+        goapVillagers.Remove(agent);
+        villageUI.GetComponent<UpdateVillageUI>().UpdatePopulation(CurrentPopulation);
     }
 
     #endregion
 
     #region building
 
-    private void NewFarm()
+    public void NewFarm()
     {
         grid.PlaceFarm(this);
     }
 
-    private void NewMine()
+    public void NewMine()
     {
         grid.PlaceMine(this);
     }
 
-    private void NewHouse()
+    public void NewHouse()
     {
         houseList.Add(grid.PlaceHouse(this));
     }
 
-    private void UpgradeHouse(Land house)
+    public bool UpgradeHouse()
     {
-        grid.UpgradeHouse(house);
+        Land houseToUpgrade = HouseToUpgrade();
+        if (houseToUpgrade != null)
+        {
+            grid.UpgradeHouse(HouseToUpgrade());
+            return true;
+        }
+
+        return false;
     }
 
     #endregion
 
     #region data access
+
+    #region world
+
 
     public HexGrid GetGrid()
     {
@@ -175,170 +142,6 @@ public class VillageManager : MonoBehaviour
         return campCell;
     }
 
-    // return quantity of food
-    public bool GetResourceStored(ResourceType type)
-    {
-        return villageResources[type] > 0;
-    }
-
-    public void ChangeResource(ResourceType type, int change)
-    {
-        villageResources[type] = Mathf.Clamp(villageResources[type] + change, 0, storageLimit - villageResources.Values.Sum());
-        villageUI.GetComponent<UpdateVillageUI>().UpdateResource(type, villageResources[type]);
-
-        if (type == ResourceType.Food)
-        {
-            campCell.GetStore(ResourceType.Food).UpdateObjects(villageResources[type]);
-        }
-    }
-
-    public bool CheckSufficientResource(ResourceType type)
-    {
-        return villageResources[type] > 15 && villageResources[type] > currentPopulation * 5;
-    }
-
-    #endregion
-
-    #region BT
-
-    private void UpdateTree()
-    {
-        //if (tree == null)
-        //{
-        //    // define tree
-        //    tree = new BehaviourTreeVillage(
-        //        new SelectorNodeVillage( // root node
-        //            new List<NodeVillage> {
-        //                new SequenceNodeVillage( // handle freezing
-        //                    new List<NodeVillage>()
-        //                    {
-        //                        new CheckFreezingNode(),
-        //                        new GoToCampNode(),
-        //                        new WaitUntilWarmNode()
-        //                    }),
-        //                new SequenceNodeVillage( // handle starvation
-        //                    new List<NodeVillage>()
-        //                    {
-        //                        new CheckStarvingNode(),
-        //                        new SetResourceFoodNode(),
-        //                        new SelectorNodeVillage(
-        //                                new List<NodeVillage>()
-        //                                {
-        //                                    new SequenceNodeVillage(
-        //                                        new List<NodeVillage>
-        //                                        {
-        //                                            new CheckResourceAvailableNode(),
-        //                                            new GoToCampNode(),
-        //                                            new CheckResourceAvailableNode(),
-        //                                            new EatNode()
-        //                                        }),
-        //                                    new SequenceNodeVillage(
-        //                                        new List<NodeVillage>
-        //                                        {
-        //                                            new CheckResourceCollectableNode(),
-        //                                            new GoToResoruceNode(),
-        //                                            new CheckResourcePresentNode(),
-        //                                            new CollectResourceNode(),
-        //                                            new EatNode()
-        //                                        })
-        //                                })
-        //                    }),
-        //                new SequenceNodeVillage( // handle cold
-        //                    new List<NodeVillage>()
-        //                    {
-        //                        new CheckColdNode(),
-        //                        new GoToCampNode(),
-        //                        new WaitUntilWarmNode()
-        //                    }),
-        //                new SequenceNodeVillage( // handle hungry
-        //                    new List<NodeVillage>()
-        //                    {
-        //                        new CheckHungryNode(),
-        //                        new SetResourceFoodNode(),
-        //                        new SelectorNodeVillage(
-        //                                new List<NodeVillage>()
-        //                                {
-        //                                    new SequenceNodeVillage(
-        //                                        new List<NodeVillage>
-        //                                        {
-        //                                            new CheckResourceAvailableNode(),
-        //                                            new GoToCampNode(),
-        //                                            new CheckResourceAvailableNode(),
-        //                                            new EatNode()
-        //                                        }),
-        //                                    new SequenceNodeVillage(
-        //                                        new List<NodeVillage>
-        //                                        {
-        //                                            new CheckResourceCollectableNode(),
-        //                                            new GoToResoruceNode(),
-        //                                            new CheckResourcePresentNode(),
-        //                                            new CollectResourceNode(),
-        //                                            new EatNode()
-        //                                        })
-        //                                })
-        //                    }),
-        //                new SelectorNodeVillage( //fulfill role
-        //                    new List<NodeVillage>()
-        //                    {
-        //                        new SequenceNodeVillage( // collect food
-        //                            new List<NodeVillage>()
-        //                            {
-        //                                new CheckCollectFoodRoleNode(),
-        //                                new SequenceNodeVillage(
-        //                                    new List<NodeVillage>()
-        //                                    {
-        //                                        new SetResourceFoodNode(),
-        //                                        new InverterNodeVillage(
-        //                                            new CheckSufficientResourcedNode()),
-        //                                        new CheckResourceCollectableNode(),
-        //                                        new GoToResoruceNode(),
-        //                                        new CheckResourcePresentNode(),
-        //                                        new CollectResourceNode()
-        //                                    })
-        //                            }),
-        //                        new SequenceNodeVillage( // collect wood
-        //                            new List<NodeVillage>()
-        //                            {
-        //                                new CheckCollectWoodRoleNode(),
-        //                                new SequenceNodeVillage(
-        //                                    new List<NodeVillage>()
-        //                                    {
-        //                                        new SetResourceWoodNode(),
-        //                                        new InverterNodeVillage(
-        //                                            new CheckSufficientResourcedNode()),
-        //                                        new CheckResourceCollectableNode(),
-        //                                        new GoToResoruceNode(),
-        //                                        new CheckResourcePresentNode(),
-        //                                        new CollectResourceNode()
-        //                                    })
-        //                            }),
-        //                        new SequenceNodeVillage( // collect stone
-        //                            new List<NodeVillage>()
-        //                            {
-        //                                new CheckCollectStoneRoleNode(),
-        //                                new SequenceNodeVillage(
-        //                                    new List<NodeVillage>()
-        //                                    {
-        //                                        new SetResourceStoneNode(),
-        //                                        new InverterNodeVillage(
-        //                                            new CheckSufficientResourcedNode()),
-        //                                        new CheckResourceCollectableNode(),
-        //                                        new GoToResoruceNode(),
-        //                                        new CheckResourcePresentNode(),
-        //                                        new CollectResourceNode()
-        //                                    })
-        //                            })
-        //                    }),
-        //                new WanderNode() // default behavior
-        //            })
-        //        );
-        //}
-
-        //tree.Begin(this);
-    }
-
-    #endregion
-
     public Land GetRestPlace(HexCell currentCell)
     {
         if (houseList.Count == 0) return campCell as Land;
@@ -347,7 +150,7 @@ public class VillageManager : MonoBehaviour
 
         List<Land> sortedHouses = houseList;
         sortedHouses.Sort(CompareDistances);
-        
+
         foreach (Land house in sortedHouses)
         {
             if (house.SpaceForRest()) return house;
@@ -368,53 +171,39 @@ public class VillageManager : MonoBehaviour
 
         if (dist1 > dist2) return -1;
         if (dist2 > dist1) return 1;
-        
+
         return 0;
     }
 
-    #region progress time
+    #endregion
 
-    public void NewDay()
+    #region Resource Management
+
+    // return quantity of given resource
+    public bool GetResourceStored(ResourceType type)
     {
-        if (villageResources[ResourceType.Food] >= foodForGrowth && currentPopulation < maxPopulation)
-        {
-            NewAgent();
-        }
+        return villageResources[type] > 0;
+    }
 
-        if (CheckResourceSufficient(resourceForMine) && mineQuantity < 1)
+    // update resource value
+    public void ChangeResource(ResourceType type, int change)
+    {
+        villageResources[type] = Mathf.Clamp(villageResources[type] + change, 0, storageLimit - villageResources.Values.Sum());
+        villageUI.GetComponent<UpdateVillageUI>().UpdateResource(type, villageResources[type]);
+
+        if (type == ResourceType.Food)
         {
-            mineQuantity++;
-            RemoveUsedResource(resourceForMine);
-            NewMine();
-        }
-        if (CheckResourceSufficient(resourceForFarm) && currentPopulation > farmQuantity * 10)
-        {
-            farmQuantity++;
-            RemoveUsedResource(resourceForFarm);
-            NewFarm();
-        }
-        if (houseQuantity > 0 && CheckResourceSufficient(resourceForHouseUpgrade) && currentPopulation > houseCapacity)
-        {
-            foreach (Land house in houseList)
-            {
-                if (!house.IsHouseUpgraded())
-                {
-                    houseCapacity += 5;
-                    RemoveUsedResource(resourceForHouseUpgrade);
-                    UpgradeHouse(house);
-                    break;
-                }
-            }
-        }
-        if (CheckResourceSufficient(resourceForHouse) && currentPopulation > houseCapacity)
-        {
-            houseCapacity += 5;
-            houseQuantity++;
-            RemoveUsedResource(resourceForHouse);
-            NewHouse();
+            campCell.GetStore(ResourceType.Food).UpdateObjects(villageResources[type]);
         }
     }
 
+    // check if desired resource is stored
+    public bool CheckSufficientResource(ResourceType type)
+    {
+        return villageResources[type] > 15 && villageResources[type] > CurrentPopulation * 5;
+    }
+
+    // check if resource for for building are available
     public bool CheckResourceSufficient(ResourcesForBuilding resourceNeeded)
     {
         if (resourceNeeded.requriedStone <= villageResources[ResourceType.Stone] && resourceNeeded.requriedWood <= villageResources[ResourceType.Wood])
@@ -424,7 +213,25 @@ public class VillageManager : MonoBehaviour
 
         return false;
     }
+    // check if resource for for building are available
+    public List<ResourceType> CheckResourceMissing(ResourcesForBuilding resourceNeeded)
+    {
+        List<ResourceType> result = new List<ResourceType>();
 
+        if (resourceNeeded.requriedStone > villageResources[ResourceType.Stone])
+        {
+            result.Add(ResourceType.Stone);
+        }
+        else if (resourceNeeded.requriedWood > villageResources[ResourceType.Wood])
+        {
+            result.Add(ResourceType.Wood);
+        }
+
+        return result;        
+    }
+
+
+    // update stores after resource use
     public void RemoveUsedResource(ResourcesForBuilding resource)
     {
         villageResources[ResourceType.Stone] = Mathf.Clamp(villageResources[ResourceType.Stone] - resource.requriedStone, 0, storageLimit);
@@ -434,5 +241,20 @@ public class VillageManager : MonoBehaviour
         villageUI.GetComponent<UpdateVillageUI>().UpdateResource(ResourceType.Wood, villageResources[ResourceType.Wood]);
     }
 
+
     #endregion
+
+    #endregion
+
+    public Land HouseToUpgrade()
+    {
+        var basicHouses = houseList.Where(h => !h.IsHouseUpgraded());
+
+        if (basicHouses.Any())
+        {
+            return basicHouses.First();
+        }
+
+        return null;
+    }
 }

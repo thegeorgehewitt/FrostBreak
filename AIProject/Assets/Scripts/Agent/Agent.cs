@@ -267,7 +267,7 @@ public class Agent : MonoBehaviour
         if (hunger <= 0 || temp <= 0)
         {
             Debug.Log(gameObject.name + " died.");
-            villageManager.AgentDeath(this);
+            //villageManager.AgentDeath(this);
             Destroy(spline.gameObject);
             Destroy(gameObject);
         }

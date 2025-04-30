@@ -55,7 +55,9 @@ public class GameManager : MonoBehaviour
 
     // update state, take actions and call event
     public void UpdateState(GameState newState)
-    { 
+    {
+        if (newState != GameState.Initialise && state == newState) return;
+
         state = newState;
         switch (state)
         {
@@ -63,10 +65,6 @@ public class GameManager : MonoBehaviour
                 InitialiseGame();
                 break;
             case GameState.DayStart:
-                foreach (VillageManager villageManager in villageManagers)
-                {
-                    villageManager.NewDay();
-                }
                 break;
             case GameState.DayEnd:
                 break;
@@ -77,7 +75,7 @@ public class GameManager : MonoBehaviour
             default: break;
         }
 
-        OnGameStateChanged?.Invoke(newState);
+        OnGameStateChanged?.Invoke(state);
     }
 
     void InitialiseGame()

@@ -10,6 +10,7 @@ GameObject:
   m_Component:
   - component: {fileID: 7225845642661451632}
   - component: {fileID: 8682322900944995365}
+  - component: {fileID: 8254149921710244649}
   m_Layer: 0
   m_Name: VillageManager
   m_TagString: Untagged
@@ -46,12 +47,23 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   maxPopulation: 15
   agentPrefab: {fileID: 5483955593582965112, guid: 1f66c27fc8f338941a59fdd6e3778ad1, type: 3}
-  goapAgentPrefab: {fileID: 6901400973515522006, guid: dabdb30a602737f44b96c307086b1be3, type: 3}
+  goapVillagerPrefab: {fileID: 8907750423817418396, guid: dabdb30a602737f44b96c307086b1be3, type: 3}
   splinePrefab: {fileID: 1647188954370679315, guid: 37d954ca01ff6c44dbe18ed79c2c0233, type: 3}
-  foodForGrowth: 8
+  UIPrefab: {fileID: 5377109671168999515, guid: 1819261a32b615f458b0ed2f5098ff5d, type: 3}
+  villageUI: {fileID: 0}
+--- !u!114 &8254149921710244649
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7169438719632885879}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 343154f5ef53bb446bf46bab6b57d916, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
   resourceForFarm: {fileID: 11400000, guid: 831ba216e481a9f419c51a9939f83e2e, type: 2}
   resourceForMine: {fileID: 11400000, guid: cc10610b82a947d4092f7993c91188ba, type: 2}
   resourceForHouse: {fileID: 11400000, guid: bcf3a20dd97782342b1f0c6461a5a677, type: 2}
   resourceForHouseUpgrade: {fileID: 11400000, guid: 45653961722e49948a2dc11aa26646eb, type: 2}
-  UIPrefab: {fileID: 5377109671168999515, guid: 1819261a32b615f458b0ed2f5098ff5d, type: 3}
-  villageUI: {fileID: 0}
