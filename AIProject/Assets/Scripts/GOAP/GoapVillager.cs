@@ -6,7 +6,6 @@ using static CollectStoneStrategy;
 
 public class GoapVillager : GoapAgent
 {
-    public VillageManager villageManager;
     public AgentNeeds agentNeeds;
     public bool relaxed = false;
 
@@ -18,8 +17,11 @@ public class GoapVillager : GoapAgent
     public Animator animator;
     public AnimationState animState = AnimationState.Standing;
 
-    private HexCell ClosestRest => villageManager.GetRestPlace(GetCellAtLocation());
-    private HexCell ClosestWarm => villageManager.GetCampfire();
+
+    // Agent Knowledge
+
+    private HexCell cachedRest;
+    private HexCell cachedWarm;
 
     public UnityEvent OnRoleComplete;
 
@@ -35,6 +37,11 @@ public class GoapVillager : GoapAgent
     public override void Initialise(VillageManager villageManager, BezierSpline spline)
     {
         this.villageManager = villageManager;
+        foreach (ObjectColour colourObject in GetComponentsInChildren<ObjectColour>())
+        {
+            colourObject.Intialise(villageManager.Colour);
+        }
+
         aStarAgent.Initialise(spline);
 
         base.Initialise();
@@ -44,7 +51,7 @@ public class GoapVillager : GoapAgent
     {
         BeliefFactory factory = base.SetupBeliefs();
 
-        factory.AddBelief("Relaxed", () => relaxed);
+        factory.AddBelief("Nothing", () => false);
 
         factory.AddBelief("HasCollectFoodRole", () => roles.Contains(Roles.CollectFood));
         factory.AddBelief("HasCollectWoodRole", () => roles.Contains(Roles.CollectWood));
@@ -65,27 +72,23 @@ public class GoapVillager : GoapAgent
         factory.AddBelief("AgentTempCritical", () => agentNeeds.Temp < 12);
         factory.AddBelief("AgentWarm", () => agentNeeds.Temp >= 35);
         factory.AddBelief("AgentTempStable", () => agentNeeds.Temp >= 20);
-        factory.AddBelief("AgentCanWarmHere", () => GetCellAtLocation().CanHeat());
+        factory.AddBelief("AgentCanWarmHere", () => GetCellAtLocation().CanHeat()); // concern
 
         factory.AddBelief("AgentRestLow", () => agentNeeds.Rest < 25);
         factory.AddBelief("AgentRestCritical", () => agentNeeds.Rest < 5);
         factory.AddBelief("AgentRested", () => agentNeeds.Rest >= 50);
         factory.AddBelief("AgentRestStable", () => agentNeeds.Rest >= 20);
-        factory.AddBelief("AgentCanRestHere", () => GetCellAtLocation().CanRest());
+        factory.AddBelief("AgentCanRestHere", () => GetCellAtLocation().CanRest()); // concern
 
-        factory.AddBelief("VillageHasFood", () => villageManager.GetResourceStored(ResourceType.Food));
+        factory.AddBelief("VillageHasFood", () => villageManager.GetResourceStored(ResourceType.Food)); // concern
 
-        factory.AddBelief("FoodCollectable", () => villageManager.GetGrid().FindClosestResource(GetCellAtLocation(), ResourceType.Food, villageManager) != null);
-        factory.AddBelief("WoodCollectable", () => villageManager.GetGrid().FindClosestResource(GetCellAtLocation(), ResourceType.Wood, villageManager) != null);
-        factory.AddBelief("StoneCollectable", () => villageManager.GetGrid().FindClosestResource(GetCellAtLocation(), ResourceType.Stone, villageManager) != null);
+        factory.AddLocationBelief("NearestRest", 100f, cachedRest.transform);
+        factory.AddLocationBelief("NearestWarm", 100f, cachedWarm.transform);
 
-        factory.AddLocationBelief("NearestRest", 100f, ClosestRest.transform);
-        factory.AddLocationBelief("NearestWarm", 100f, ClosestWarm.transform);
-
-        factory.AddBelief("AgentAtFood", () => GetCellAtLocation(this.transform.position).HasResource(ResourceType.Food));
-        factory.AddBelief("AgentAtFoodStore", () => GetCellAtLocation(this.transform.position) == villageManager.GetCampfire());
-        factory.AddBelief("AgentAtWood", () => GetCellAtLocation(this.transform.position).HasResource(ResourceType.Wood));
-        factory.AddBelief("AgentAtStone", () => GetCellAtLocation(this.transform.position).HasResource(ResourceType.Stone));
+        factory.AddBelief("AgentAtFood", () => GetCellAtLocation().HasResource(ResourceType.Food)); // concern
+        factory.AddBelief("AgentAtFoodStore", () => GetCellAtLocation() == villageManager.GetCampfire()); // concern
+        factory.AddBelief("AgentAtWood", () => GetCellAtLocation().HasResource(ResourceType.Wood)); // concern
+        factory.AddBelief("AgentAtStone", () => GetCellAtLocation().HasResource(ResourceType.Stone)); // concern
 
         factory.AddBelief("SufficientWoodStored", () => villageManager.CheckSufficientResource(ResourceType.Wood));
         factory.AddBelief("SufficientFoodStored", () => villageManager.CheckSufficientResource(ResourceType.Food));
@@ -99,9 +102,9 @@ public class GoapVillager : GoapAgent
         base.SetupActions();
 
         actions.Add(new AgentAction.Builder("Relax")
-            .WithStrategy(new IdleStrategy(5, this))
+            .WithStrategy(new IdleStrategy(5))
             .AddPrecondition(beliefs["AgentSitting"])
-            .AddEffect(beliefs["Relaxed"])
+            .AddEffect(beliefs["Nothing"])
             .Build());
 
         actions.Add(new AgentAction.Builder("Wander")
@@ -139,14 +142,14 @@ public class GoapVillager : GoapAgent
             .Build());
 
         actions.Add(new AgentAction.Builder("Move To Rest")
-            .WithStrategy(new GoToStrategy(this, ClosestRest))
+            .WithStrategy(new GoToStrategy(this, cachedRest))
             .AddPrecondition(beliefs["AgentStanding"])
             .AddPrecondition(beliefs["NearestRest"])
             .AddEffect(beliefs["AgentCanRestHere"])
             .Build());
 
         actions.Add(new AgentAction.Builder("Move To Warm")
-            .WithStrategy(new GoToStrategy(this, ClosestWarm))
+            .WithStrategy(new GoToStrategy(this, cachedWarm))
             .AddPrecondition(beliefs["AgentStanding"])
             .AddPrecondition(beliefs["NearestWarm"])
             .AddEffect(beliefs["AgentCanWarmHere"])
@@ -259,13 +262,6 @@ public class GoapVillager : GoapAgent
     {
         base.SetupGoals();
 
-        //goals.Add(new AgentGoal.Builder("Satify Needs")
-        //    .WithPriority(3)
-        //    .WithDesiredEffect(beliefs["AgentSatiated"])
-        //    .WithDesiredEffect(beliefs["AgentWarm"])
-        //    .WithDesiredEffect(beliefs["AgentRested"])
-        //    .Build());
-
         goals.Add(new AgentGoal.Builder("Handle Critical Temp")
             .WithPriority(5)
             .WithDesiredEffect(beliefs["AgentTempStable"])
@@ -318,7 +314,7 @@ public class GoapVillager : GoapAgent
 
         goals.Add(new AgentGoal.Builder("Chill Out")
             .WithPriority(1)
-            .WithDesiredEffect(beliefs["Relaxed"])
+            .WithDesiredEffect(beliefs["Nothing"])
             .Build());
 
         goals.Add(new AgentGoal.Builder("Wander")
@@ -345,6 +341,7 @@ public class GoapVillager : GoapAgent
             StartCoroutine(HandleDeath());
         }
     }
+
     protected override void ResetPathfinding()
     {
         aStarAgent.ResetPathfinding();
@@ -352,11 +349,16 @@ public class GoapVillager : GoapAgent
 
     #region location
 
-    private bool InRangeOf(Vector3 pos, float range) => Vector3.Distance(transform.position, pos) < range;
+    public override void UpdateLocationKnowledge()
+    {
+        base.UpdateLocationKnowledge();
 
+        cachedRest = villageManager.GetRestPlace(GetCellAtLocation());
+        cachedWarm = villageManager.GetCampfire();
+    }
 
     // return cell at a given location
-    public HexCell GetCellAtLocation(Vector3 location)
+    public HexCell GetCellAt(Vector3 location)
     {
         // added allowence to start position as was too close to detect
         if (Physics.Linecast(location + (Vector3.up * 0.5f), location - Vector3.up, out RaycastHit hitInfo, groundLayer))
@@ -367,7 +369,8 @@ public class GoapVillager : GoapAgent
 
         return null;
     }
-    public HexCell GetCellAtLocation()
+
+    public override HexCell GetCellAtLocation()
     {
         // added allowence to start position as was too close to detect
         if (Physics.Linecast(transform.position + (Vector3.up * 0.5f), transform.position - Vector3.up, out RaycastHit hitInfo, groundLayer))

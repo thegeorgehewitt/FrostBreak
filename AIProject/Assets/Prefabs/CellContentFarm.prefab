@@ -264,13 +264,47 @@ PrefabInstance:
       propertyPath: m_Name
       value: building_windmill_green
       objectReference: {fileID: 0}
+    - target: {fileID: 4257504598000026392, guid: e1a918f559428804daed9cb80bb86acf, type: 3}
+      propertyPath: m_Mesh
+      value: 
+      objectReference: {fileID: -6066145571170137827, guid: f696494d0149389459ccacb587f153e5, type: 3}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
-    m_AddedComponents: []
+    m_AddedComponents:
+    - targetCorrespondingSourceObject: {fileID: -4833478254850078820, guid: e1a918f559428804daed9cb80bb86acf, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 79512667745258883}
   m_SourcePrefab: {fileID: 100100000, guid: e1a918f559428804daed9cb80bb86acf, type: 3}
 --- !u!4 &1108885086081548819 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: e1a918f559428804daed9cb80bb86acf, type: 3}
   m_PrefabInstance: {fileID: 642102013800474104}
   m_PrefabAsset: {fileID: 0}
+--- !u!33 &3746016044431550176 stripped
+MeshFilter:
+  m_CorrespondingSourceObject: {fileID: 4257504598000026392, guid: e1a918f559428804daed9cb80bb86acf, type: 3}
+  m_PrefabInstance: {fileID: 642102013800474104}
+  m_PrefabAsset: {fileID: 0}
+--- !u!1 &3748469627059298916 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: -4833478254850078820, guid: e1a918f559428804daed9cb80bb86acf, type: 3}
+  m_PrefabInstance: {fileID: 642102013800474104}
+  m_PrefabAsset: {fileID: 0}
+--- !u!114 &79512667745258883
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3748469627059298916}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d7781cf02ac361c41a69efae98b1fde2, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  filter: {fileID: 3746016044431550176}
+  greenMesh: {fileID: 4780211386563816377, guid: e1a918f559428804daed9cb80bb86acf, type: 3}
+  yellowMesh: {fileID: 5223095924010983921, guid: 435846b399634264b8d23e630d5278a7, type: 3}
+  blueMesh: {fileID: -6066145571170137827, guid: f696494d0149389459ccacb587f153e5, type: 3}
+  redMesh: {fileID: -1475433180670489877, guid: 3b3698c92350a4d42b0540e002170320, type: 3}

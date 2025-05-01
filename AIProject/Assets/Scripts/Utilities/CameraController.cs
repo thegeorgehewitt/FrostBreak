@@ -27,7 +27,7 @@ public class CameraController : MonoBehaviour
     [SerializeField] private float zoomSpeed = 2f;
 
     // rotation
-    [SerializeField] private float mazRotationSpeed = 1f;
+    [SerializeField] private float maxRotationSpeed = 1f;
 
     // screen edge movement
     [SerializeField] private float edgeTolerance = 0.02f;
@@ -161,7 +161,7 @@ public class CameraController : MonoBehaviour
 
         // update transform rotation towards x movement of mouse
         float value = inputValue.ReadValue<Vector2>().x;
-        transform.rotation = Quaternion.Euler(0f, value * mazRotationSpeed + transform.rotation.eulerAngles.y, 0f);
+        transform.rotation = Quaternion.Euler(0f, value * maxRotationSpeed + transform.rotation.eulerAngles.y, 0f);
     }
 
     #endregion

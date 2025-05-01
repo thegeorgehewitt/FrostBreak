@@ -265,6 +265,7 @@ GameObject:
   - component: {fileID: 8093548453895910223}
   - component: {fileID: 8789302512029968798}
   - component: {fileID: 2866185896071655009}
+  - component: {fileID: 5686681041784597299}
   m_Layer: 6
   m_Name: CampMarker
   m_TagString: Untagged
@@ -337,6 +338,23 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1967611705697363921}
   m_Mesh: {fileID: -7974460874525574721, guid: 6a8bf8490ee6c8746aa86feef273246e, type: 3}
+--- !u!114 &5686681041784597299
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1967611705697363921}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d7781cf02ac361c41a69efae98b1fde2, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  filter: {fileID: 2866185896071655009}
+  greenMesh: {fileID: -7974460874525574721, guid: 6a8bf8490ee6c8746aa86feef273246e, type: 3}
+  yellowMesh: {fileID: 7985960115738721986, guid: de8ca60d3a63cd742a26e1c99f026439, type: 3}
+  blueMesh: {fileID: 4685235041573893681, guid: 518b51b239f1bac46945ae49acfe112a, type: 3}
+  redMesh: {fileID: -8587876123790247325, guid: a0adfb3cf00230646be1ae42f97e40e1, type: 3}
 --- !u!1 &2000768303252591302
 GameObject:
   m_ObjectHideFlags: 0

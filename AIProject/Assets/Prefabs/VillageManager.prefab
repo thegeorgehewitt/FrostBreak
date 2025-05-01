@@ -63,6 +63,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 343154f5ef53bb446bf46bab6b57d916, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
+  roles: 
   resourceForFarm: {fileID: 11400000, guid: 831ba216e481a9f419c51a9939f83e2e, type: 2}
   resourceForMine: {fileID: 11400000, guid: cc10610b82a947d4092f7993c91188ba, type: 2}
   resourceForHouse: {fileID: 11400000, guid: bcf3a20dd97782342b1f0c6461a5a677, type: 2}

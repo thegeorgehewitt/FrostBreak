@@ -13,6 +13,12 @@ public class GoapPlanner : IGoapPlanner
 {
     public ActionPlan Plan(GoapAgent agent, HashSet<AgentGoal> goals, AgentGoal mostRecentGoal = null)
     {
+        if (goals.Count == 0)
+        {
+            Debug.Log("No goals to check.");
+            return null;
+        }
+
         List<AgentGoal> orderedGoals = goals
             .Where(g => g.DesiredEffects.Any(b => !b.Evaluate()))
             .OrderByDescending(g => g == mostRecentGoal ? g.Priority - 0.01 : g.Priority)
@@ -39,7 +45,7 @@ public class GoapPlanner : IGoapPlanner
             }
         }
 
-        Debug.LogWarning("No plan found");
+        Debug.LogWarning("Failed to find plan.");
         return null;
     }
 
@@ -64,8 +70,8 @@ public class GoapPlanner : IGoapPlanner
                 newRequiredEffects.ExceptWith(action.Effects);
                 newRequiredEffects.UnionWith(action.Preconditions);
 
-                //HashSet<AgentAction> newAvailableActions = new HashSet<AgentAction>(actions); // these
-                //newAvailableActions.Remove(action); // stop repeated actions (maybe remove)
+                HashSet<AgentAction> newAvailableActions = new HashSet<AgentAction>(actions); // these
+                newAvailableActions.Remove(action); // stop repeated actions (maybe remove)
 
                 Node newNode = new Node(parent, action, newRequiredEffects, parent.Cost + action.Cost);
 
@@ -117,6 +123,11 @@ public class ActionPlan
     {
         AgentGoal = agentGoal;
         Actions = actions;
+        Debug.Log(actions.Count);
+        foreach (AgentAction action in actions)
+        {
+            Debug.Log(action.Name);
+        }
         TotalCost = totalCost;
     }
 

@@ -88,13 +88,21 @@ public class GameManager : MonoBehaviour
 
         for (int i = 0; i < villageManagers.Count; i++)
         {
-            if (i == 0)
+            if (i == 0 || i % 4 == 0)
             {
-                villageManagers[i].Initialise(villageInfoHolder);
+                villageManagers[i].Initialise(villageInfoHolder, VillageColour.Blue);
+            }
+            else if (i % 3 == 0)
+            {
+                villageManagers[i].Initialise(villageInfoHolder, VillageColour.Yellow);
+            }
+            else if (i % 2 == 0)
+            {
+                villageManagers[i].Initialise(villageInfoHolder, VillageColour.Red);
             }
             else
             {
-                villageManagers[i].Initialise(Instantiate(villageInfoHolder, villageInfoHolder.transform.parent));
+                villageManagers[i].Initialise(villageInfoHolder, VillageColour.Green);
             }
         }
 

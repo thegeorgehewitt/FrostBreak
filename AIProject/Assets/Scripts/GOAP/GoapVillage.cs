@@ -7,7 +7,6 @@ using static CollectStoneStrategy.AssignWoodRoleStrategy;
 
 public class GoapVillage : GoapAgent
 {
-    private VillageManager village;
 
     [Header("Resources")]
     [SerializeField] private ResourcesForBuilding resourceForFarm;
@@ -16,12 +15,11 @@ public class GoapVillage : GoapAgent
     [SerializeField] private ResourcesForBuilding resourceForHouseUpgrade;
     private int farmQuantity = 0;
     private int houseQuantity = 0;
-    private int houseCapacity = 0;
-    public int HouseCapacity => houseCapacity;
+    private int HouseCapacity => villageManager.GetHouseCapacity();
 
-    public override void Initialise(VillageManager village)
+    public override void Initialise(VillageManager villageManager)
     {
-        this.village = village;
+        this.villageManager = villageManager;
 
         base.Initialise();
     }
@@ -30,31 +28,33 @@ public class GoapVillage : GoapAgent
     {
         BeliefFactory factory = base.SetupBeliefs();
 
-        factory.AddBelief("ReachedTargetPopulation", () => village.CurrentPopulation >= 10);
+        factory.AddBelief("Nothing", () => false);
 
-        factory.AddBelief("AllVillagersHoused", () => village.CurrentPopulation <= houseCapacity);
+        factory.AddBelief("ReachedTargetPopulation", () => villageManager.CurrentPopulation >= 10);
 
-        factory.AddBelief("SufficientFoodStored", () => village.CheckSufficientResource(ResourceType.Food));
-        factory.AddBelief("SufficientWoodStored", () => village.CheckSufficientResource(ResourceType.Wood));
-        factory.AddBelief("SufficientStoneStored", () => village.CheckSufficientResource(ResourceType.Stone));
+        factory.AddBelief("AllVillagersHoused", () => villageManager.CurrentPopulation <= HouseCapacity);
+
+        factory.AddBelief("SufficientFoodStored", () => villageManager.CheckSufficientResource(ResourceType.Food));
+        factory.AddBelief("SufficientWoodStored", () => villageManager.CheckSufficientResource(ResourceType.Wood));
+        factory.AddBelief("SufficientStoneStored", () => villageManager.CheckSufficientResource(ResourceType.Stone));
         
-        factory.AddBelief("SufficientWoodForFarm", () => !village.CheckResourceMissing(resourceForFarm).Contains(ResourceType.Wood));
-        factory.AddBelief("SufficientStoneForFarm", () => !village.CheckResourceMissing(resourceForFarm).Contains(ResourceType.Stone));
-        factory.AddBelief("SufficientWoodForMine", () => !village.CheckResourceMissing(resourceForMine).Contains(ResourceType.Wood));
-        factory.AddBelief("SufficientStoneForMine", () => !village.CheckResourceMissing(resourceForMine).Contains(ResourceType.Stone));
-        factory.AddBelief("SufficientWoodForHouse", () => !village.CheckResourceMissing(resourceForHouse).Contains(ResourceType.Wood));
-        factory.AddBelief("SufficientStoneForHouse", () => !village.CheckResourceMissing(resourceForHouse).Contains(ResourceType.Stone));
-        factory.AddBelief("SufficientWoodForHouseUpgrade", () => !village.CheckResourceMissing(resourceForHouseUpgrade).Contains(ResourceType.Wood));
-        factory.AddBelief("SufficientStoneForHouseUpgrade", () => !village.CheckResourceMissing(resourceForHouseUpgrade).Contains(ResourceType.Stone));
-        factory.AddBelief("HouseAvailableToUpgrade", () => village.HouseToUpgrade() != null);
+        factory.AddBelief("SufficientWoodForFarm", () => !villageManager.CheckResourceMissing(resourceForFarm).Contains(ResourceType.Wood));
+        factory.AddBelief("SufficientStoneForFarm", () => !villageManager.CheckResourceMissing(resourceForFarm).Contains(ResourceType.Stone));
+        factory.AddBelief("SufficientWoodForMine", () => !villageManager.CheckResourceMissing(resourceForMine).Contains(ResourceType.Wood));
+        factory.AddBelief("SufficientStoneForMine", () => !villageManager.CheckResourceMissing(resourceForMine).Contains(ResourceType.Stone));
+        factory.AddBelief("SufficientWoodForHouse", () => !villageManager.CheckResourceMissing(resourceForHouse).Contains(ResourceType.Wood));
+        factory.AddBelief("SufficientStoneForHouse", () => !villageManager.CheckResourceMissing(resourceForHouse).Contains(ResourceType.Stone));
+        factory.AddBelief("SufficientWoodForHouseUpgrade", () => !villageManager.CheckResourceMissing(resourceForHouseUpgrade).Contains(ResourceType.Wood));
+        factory.AddBelief("SufficientStoneForHouseUpgrade", () => !villageManager.CheckResourceMissing(resourceForHouseUpgrade).Contains(ResourceType.Stone));
+        factory.AddBelief("HouseAvailableToUpgrade", () => villageManager.HouseToUpgrade() != null);
 
-        factory.AddBelief("FoodCollectible", () => village.GetGrid().FindClosestResource(village.GetCampfire(), ResourceType.Food, village) != null);
-        factory.AddBelief("WoodCollectible", () => village.GetGrid().FindClosestResource(village.GetCampfire(), ResourceType.Wood, village) != null);
-        factory.AddBelief("StoneCollectible", () => village.GetGrid().FindClosestResource(village.GetCampfire(), ResourceType.Stone, village) != null);
+        factory.AddBelief("FoodCollectible", () => villageManager.GetGrid().FindClosestResource(villageManager.GetCampfire(), ResourceType.Food, villageManager) != null);
+        factory.AddBelief("WoodCollectible", () => villageManager.GetGrid().FindClosestResource(villageManager.GetCampfire(), ResourceType.Wood, villageManager) != null);
+        factory.AddBelief("StoneCollectible", () => villageManager.GetGrid().FindClosestResource(villageManager.GetCampfire(), ResourceType.Stone, villageManager) != null);
 
-        factory.AddBelief("VillagerAvailable", () => village.AvailableVillagers.Count > 0);
+        factory.AddBelief("VillagerAvailable", () => villageManager.AvailableVillagers.Count > 0);
 
-        factory.AddBelief("SufficientFoodProduction", () => village.CurrentPopulation * 6 <= farmQuantity);
+        factory.AddBelief("SufficientFoodProduction", () => villageManager.CurrentPopulation <= farmQuantity * 4);
 
         return factory;
     }
@@ -63,21 +63,27 @@ public class GoapVillage : GoapAgent
     {
         base.SetupActions();
 
+        actions.Add(new AgentAction.Builder("Hold")
+            .WithStrategy(new IdleStrategy(1f))
+            .AddEffect(beliefs["Nothing"])
+            .Build());
+
         actions.Add(new AgentAction.Builder("AddAgent")
-            .WithStrategy(new AddAgentStrategy(village))
+            .WithStrategy(new AddAgentStrategy(villageManager))
             .AddPrecondition(beliefs["SufficientFoodStored"])
             .AddEffect(beliefs["ReachedTargetPopulation"])
             .Build());
         
         actions.Add(new AgentAction.Builder("AddHouse")
-            .WithStrategy(new AddHouseStrategy(village, resourceForHouse))
+            .WithStrategy(new AddHouseStrategy(villageManager, resourceForHouse))
             .AddPrecondition(beliefs["SufficientWoodForHouse"])
             .AddPrecondition(beliefs["SufficientStoneForHouse"])
             .AddEffect(beliefs["AllVillagersHoused"])
             .Build());
 
         actions.Add(new AgentAction.Builder("UpgradeHouse")
-            .WithStrategy(new UpgradeHouseStrategy(village, resourceForHouseUpgrade))
+            .WithStrategy(new UpgradeHouseStrategy(villageManager, resourceForHouseUpgrade))
+            .WithCost(0.9f)
             .AddPrecondition(beliefs["HouseAvailableToUpgrade"])
             .AddPrecondition(beliefs["SufficientWoodForHouseUpgrade"])
             .AddPrecondition(beliefs["SufficientStoneForHouseUpgrade"])
@@ -85,21 +91,21 @@ public class GoapVillage : GoapAgent
             .Build());
 
         actions.Add(new AgentAction.Builder("AddFarm")
-            .WithStrategy(new AddFarmStrategy(village, resourceForFarm))
+            .WithStrategy(new AddFarmStrategy(villageManager, resourceForFarm))
             .AddPrecondition(beliefs["SufficientWoodForFarm"])
             .AddPrecondition(beliefs["SufficientStoneForFarm"])
             .AddEffect(beliefs["SufficientFoodProduction"])
             .Build());
 
         actions.Add(new AgentAction.Builder("AddMine")
-            .WithStrategy(new AddMineStrategy(village, resourceForMine))
+            .WithStrategy(new AddMineStrategy(villageManager, resourceForMine))
             .AddPrecondition(beliefs["SufficientWoodForMine"])
             .AddPrecondition(beliefs["SufficientStoneForMine"])
             .AddEffect(beliefs["StoneCollectible"])
             .Build());
 
         actions.Add(new AgentAction.Builder("CollectWood")
-            .WithStrategy(new AssignWoodRoleStrategy(village))
+            .WithStrategy(new AssignWoodRoleStrategy(villageManager))
             .AddPrecondition(beliefs["WoodCollectible"])
             .AddPrecondition(beliefs["VillagerAvailable"])
             .AddEffect(beliefs["SufficientWoodForFarm"])
@@ -110,7 +116,7 @@ public class GoapVillage : GoapAgent
             .Build());
 
         actions.Add(new AgentAction.Builder("CollectStone")
-            .WithStrategy(new AssignStoneRoleStrategy(village))
+            .WithStrategy(new AssignStoneRoleStrategy(villageManager))
             .AddPrecondition(beliefs["StoneCollectible"])
             .AddPrecondition(beliefs["VillagerAvailable"])
             .AddEffect(beliefs["SufficientStoneForFarm"])
@@ -121,7 +127,7 @@ public class GoapVillage : GoapAgent
             .Build());
 
         actions.Add(new AgentAction.Builder("CollectFood")
-            .WithStrategy(new AssignFoodRoleStrategy(village))
+            .WithStrategy(new AssignFoodRoleStrategy(villageManager))
             .AddPrecondition(beliefs["FoodCollectible"])
             .AddPrecondition(beliefs["VillagerAvailable"])
             .AddEffect(beliefs["SufficientFoodStored"])
@@ -138,18 +144,18 @@ public class GoapVillage : GoapAgent
             .Build());
 
         goals.Add(new AgentGoal.Builder("House Population")
-            .WithPriority(3)
+            .WithPriority(2.5f)
             .WithDesiredEffect(beliefs["AllVillagersHoused"])
+            .Build());
+
+        goals.Add(new AgentGoal.Builder("Maintain Food Production")
+            .WithPriority(3)
+            .WithDesiredEffect(beliefs["SufficientFoodProduction"])
             .Build());
 
         goals.Add(new AgentGoal.Builder("Maintain Food Supply")
             .WithPriority(2)
             .WithDesiredEffect(beliefs["SufficientFoodStored"])
-            .Build());
-
-        goals.Add(new AgentGoal.Builder("Maintain Food Production")
-            .WithPriority(2)
-            .WithDesiredEffect(beliefs["SufficientFoodProduction"])
             .Build());
 
         goals.Add(new AgentGoal.Builder("Maintain Wood Supply")
@@ -161,6 +167,20 @@ public class GoapVillage : GoapAgent
             .WithPriority(1)
             .WithDesiredEffect(beliefs["SufficientStoneStored"])
             .Build());
+
+        goals.Add(new AgentGoal.Builder("Wait")
+            .WithPriority(1)
+            .WithDesiredEffect(beliefs["Nothing"])
+            .Build());
     }
 
+    public override void UpdateLocationKnowledge()
+    {
+        farmQuantity = villageManager.FarmCount;
+    }
+
+    public override HexCell GetCellAtLocation()
+    {
+        return villageManager.GetCampfire();
+    }
 }

@@ -4,6 +4,7 @@ using System.Linq;
 using Unity.VisualScripting;
 using Unity.VisualScripting.Antlr3.Runtime.Tree;
 using UnityEngine;
+using UnityEngine.Events;
 using UnityEngine.TextCore.Text;
 using UnityEngine.UI;
 
@@ -29,7 +30,21 @@ public class VillageManager : MonoBehaviour
     private Dictionary<ResourceType, int> villageResources = new Dictionary<ResourceType, int>() {{ResourceType.Wood, 0}, {ResourceType.Stone, 0}, {ResourceType.Food, 0}};
     private readonly int storageLimit = 50;
 
+    [Header("Land")]
     private List<Land> houseList = new List<Land>();
+    public int GetHouseCapacity()
+    {
+        int sum = 0;
+        foreach(Land house in houseList)
+        {
+            sum += house.RestCapacity;
+        }
+        return sum;
+    }
+    public int FarmCount { get; private set; }
+    public UnityEvent OnLocationUpdated;
+    private VillageColour villageColour;
+    public VillageColour Colour => villageColour;
 
     [Header("UI")]
     [SerializeField] private GameObject UIPrefab;
@@ -39,7 +54,7 @@ public class VillageManager : MonoBehaviour
     #region setup
 
     // set up village manager and UI
-    public void Initialise(GameObject villageInfoHolder)
+    public void Initialise(GameObject villageInfoHolder, VillageColour villageColour)
     {
         // get world references
         grid = FindObjectOfType<HexGrid>();
@@ -60,11 +75,16 @@ public class VillageManager : MonoBehaviour
             campCell.GetStore(resourceType).UpdateObjects(villageResources[resourceType]);
         }
 
+        this.villageColour = villageColour;
+        foreach (ObjectColour colourObject in campCell.transform.GetComponentsInChildren<ObjectColour>())
+        {
+            colourObject.Intialise(villageColour);
+        }
 
         // spawn agents
-        NewGoapVillager()/*.roles.Add(Roles.CollectFood)*/;
-        NewGoapVillager()/*.roles.Add(Roles.CollectWood)*/;
-        NewGoapVillager()/*.roles.Add(Roles.CollectStone)*/;
+        NewGoapVillager();
+        NewGoapVillager();
+        NewGoapVillager();
 
         GetComponent<GoapVillage>().Initialise(this);
     }
@@ -100,17 +120,21 @@ public class VillageManager : MonoBehaviour
 
     public void NewFarm()
     {
+        FarmCount++;
         grid.PlaceFarm(this);
+        OnLocationUpdated?.Invoke();
     }
 
     public void NewMine()
     {
         grid.PlaceMine(this);
+        OnLocationUpdated?.Invoke();
     }
 
     public void NewHouse()
     {
         houseList.Add(grid.PlaceHouse(this));
+        OnLocationUpdated?.Invoke();
     }
 
     public bool UpgradeHouse()
@@ -119,6 +143,7 @@ public class VillageManager : MonoBehaviour
         if (houseToUpgrade != null)
         {
             grid.UpgradeHouse(HouseToUpgrade());
+            OnLocationUpdated?.Invoke();
             return true;
         }
 
@@ -193,7 +218,7 @@ public class VillageManager : MonoBehaviour
 
         if (type == ResourceType.Food)
         {
-            campCell.GetStore(ResourceType.Food).UpdateObjects(villageResources[type]);
+            campCell.GetStore(ResourceType.Food).UpdateObjects(villageResources[ResourceType.Food]);
         }
     }
 
@@ -213,6 +238,7 @@ public class VillageManager : MonoBehaviour
 
         return false;
     }
+
     // check if resource for for building are available
     public List<ResourceType> CheckResourceMissing(ResourcesForBuilding resourceNeeded)
     {

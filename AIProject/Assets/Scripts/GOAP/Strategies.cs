@@ -41,9 +41,13 @@ public class WanderStrategy : IActionStrategy
     public void Start()
     {
         agent.aStarAgent.GoTo(agent.villageManager.GetGrid().GetRandomNavigable());
-        //agent.animator.SetTrigger("StandUp");
+        agent.aStarAgent.OnNavigationComplete.AddListener(NavigationComplete);
     }
 
+    public void NavigationComplete()
+    {
+        agent.UpdateLocationKnowledge();
+    }
 }
 
 public class MoveStrategy : IActionStrategy
@@ -63,9 +67,13 @@ public class MoveStrategy : IActionStrategy
     public void Start()
     {
         agent.aStarAgent.GoTo(target);
-        //agent.animator.SetTrigger("StandUp");
+        agent.aStarAgent.OnNavigationComplete.AddListener(NavigationComplete);
     }
 
+    public void NavigationComplete()
+    {
+        agent.UpdateLocationKnowledge();
+    }
 }
 
 public class IdleStrategy : IActionStrategy
@@ -74,15 +82,15 @@ public class IdleStrategy : IActionStrategy
     public bool Complete { get; private set; }
 
     readonly CountdownTimer timer;
-    readonly GoapVillager agent;
+    //readonly GoapVillager agent;
 
-    public IdleStrategy(float duration, GoapVillager agent)
+    public IdleStrategy(float duration)
     {
         timer = new CountdownTimer(duration);
         timer.OnTimerStart += () => Complete = false;
         timer.OnTimerStop += () => Complete = true;
 
-        this.agent = agent;
+        //this.agent = agent;
     }
 
     public void Start()
@@ -94,7 +102,7 @@ public class IdleStrategy : IActionStrategy
     public void Stop()
     {
         timer.Stop();
-        agent.relaxed = true;
+        //agent.relaxed = true;
     }
 
 }
@@ -121,8 +129,6 @@ public class EatStrategy : IActionStrategy
 
     public void Start()
     {
-        //agent.animator.SetTrigger("StandUp");
-        //agent.animator.SetTrigger("SitDown");
         timer.Start();
     }
     public void Update() => timer.Tick();
@@ -131,7 +137,7 @@ public class EatStrategy : IActionStrategy
     private void Eat()
     {
         agent.agentNeeds.ChangeHunger(5);
-        agent.GetCellAtLocation(agent.transform.position).UpdateResource(ResourceType.Food, -1);
+        agent.GetCellAtLocation().UpdateResource(ResourceType.Food, -1);
         Complete = true;
     }
 }
@@ -220,7 +226,7 @@ public class CollectFoodStrategy : IActionStrategy
     {
         Complete = true;
 
-        agent.GetCellAtLocation(agent.transform.position).UpdateResource(ResourceType.Food, -1);
+        agent.GetCellAtLocation().UpdateResource(ResourceType.Food, -1);
         agent.villageManager.ChangeResource(ResourceType.Food, 1);
         agent.villageManager.GetGrid().GetCampfireCell(agent.villageManager).UpdateResource(ResourceType.Food, 1);
 
@@ -255,7 +261,7 @@ public class CollectWoodStrategy : IActionStrategy
     {
         Complete = true;
 
-        agent.GetCellAtLocation(agent.transform.position).UpdateResource(ResourceType.Wood, -1);
+        agent.GetCellAtLocation().UpdateResource(ResourceType.Wood, -1);
         agent.villageManager.ChangeResource(ResourceType.Wood, 1);
         agent.villageManager.GetGrid().GetCampfireCell(agent.villageManager).UpdateResource(ResourceType.Wood, 1);
 
@@ -290,7 +296,7 @@ public class CollectStoneStrategy : IActionStrategy
     {
         Complete = true;
 
-        agent.GetCellAtLocation(agent.transform.position).UpdateResource(ResourceType.Stone, -1);
+        agent.GetCellAtLocation().UpdateResource(ResourceType.Stone, -1);
         agent.villageManager.ChangeResource(ResourceType.Stone, 1);
         agent.villageManager.GetGrid().GetCampfireCell(agent.villageManager).UpdateResource(ResourceType.Stone, 1);
 
@@ -315,6 +321,12 @@ public class CollectStoneStrategy : IActionStrategy
         public void Start()
         {
             agent.aStarAgent.GoTo(target);
+            agent.aStarAgent.OnNavigationComplete.AddListener(NavigationComplete);
+        }
+
+        public void NavigationComplete()
+        {
+            agent.UpdateLocationKnowledge();
         }
     }
 
@@ -337,6 +349,12 @@ public class CollectStoneStrategy : IActionStrategy
         {
             target = agent.villageManager.GetGrid().FindClosestResource(agent.GetCellAtLocation(), resourceGoal, agent.villageManager);
             agent.aStarAgent.GoTo(target);
+            agent.aStarAgent.OnNavigationComplete.AddListener(NavigationComplete);
+        }
+
+        public void NavigationComplete()
+        {
+            agent.UpdateLocationKnowledge();
         }
     }
 
@@ -572,7 +590,13 @@ public class CollectStoneStrategy : IActionStrategy
             selectedVillager = village.AvailableVillagers.First();
             selectedVillager.roles.Add(Roles.CollectWood);
 
-            selectedVillager.OnRoleComplete.AddListener(() => Complete = true);
+            selectedVillager.OnRoleComplete.AddListener(TaskComplete);
+        }
+
+        public void TaskComplete()
+        {
+            Complete = true;
+            selectedVillager.OnRoleComplete.RemoveListener(TaskComplete);
         }
     }
 
@@ -594,12 +618,13 @@ public class CollectStoneStrategy : IActionStrategy
             selectedVillager = village.AvailableVillagers.First();
             selectedVillager.roles.Add(Roles.CollectFood);
 
-            selectedVillager.OnRoleComplete.AddListener(Stop);
+            selectedVillager.OnRoleComplete.AddListener(TaskComplete);
         }
 
-        public void Stop()
+        public void TaskComplete()
         {
             Complete = true;
+            selectedVillager.OnRoleComplete.RemoveListener(TaskComplete);
         }
     }
 
@@ -621,14 +646,14 @@ public class CollectStoneStrategy : IActionStrategy
             selectedVillager = village.AvailableVillagers.First();
             selectedVillager.roles.Add(Roles.CollectStone);
 
-            selectedVillager.OnRoleComplete.AddListener(Stop);
+            selectedVillager.OnRoleComplete.AddListener(TaskComplete);
         }
 
-        public void Stop()
+        public void TaskComplete()
         {
             Complete = true;
+            selectedVillager.OnRoleComplete.RemoveListener(TaskComplete);
         }
     }
-
     #endregion
 }

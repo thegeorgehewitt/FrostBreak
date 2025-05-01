@@ -7,10 +7,17 @@ using static CollectStoneStrategy;
 
 public abstract class GoapAgent : MonoBehaviour
 {
+    #region Debug
+    public string currentGoalName;
+    public string currentActionPlanLength;
+    public string currentActionName;
+    #endregion
+
+    public VillageManager villageManager;
     protected bool isNight;
 
     CountdownTimer statsTimer;
-    CountdownTimer failedCooloffTimer;
+    CountdownTimer locationTimer;
 
     AgentGoal lastGoal;
     public AgentGoal currentGoal;
@@ -20,6 +27,10 @@ public abstract class GoapAgent : MonoBehaviour
     public Dictionary<string, AgentBelief> beliefs;
     public HashSet<AgentAction> actions;
     public HashSet<AgentGoal> goals;
+
+    private HexCell cachedClosestFood;
+    private HexCell cachedClosestWood;
+    private HexCell cachedClosestStone;
 
     public List<Roles> roles = new List<Roles>();
 
@@ -59,10 +70,18 @@ public abstract class GoapAgent : MonoBehaviour
 
     public virtual void Initialise()
     {
+        villageManager.OnLocationUpdated.AddListener(UpdateLocationKnowledge);
+        UpdateLocationKnowledge();
+
         SetupTimers();
         SetupBeliefs();
         SetupActions();
         SetupGoals();
+    }
+
+    private void OnDestroy()
+    {
+        villageManager.OnLocationUpdated.RemoveListener(UpdateLocationKnowledge);
     }
 
     public virtual void Initialise(VillageManager villageManager, BezierSpline spline) { }
@@ -74,6 +93,10 @@ public abstract class GoapAgent : MonoBehaviour
         BeliefFactory factory = new BeliefFactory(this, beliefs);
 
         factory.AddBelief("IsNight", () => isNight);
+
+        factory.AddBelief("FoodCollectable", () => cachedClosestFood != null);
+        factory.AddBelief("WoodCollectable", () => cachedClosestWood != null);
+        factory.AddBelief("StoneCollectable", () => cachedClosestStone != null);
 
         return factory;
     }
@@ -98,12 +121,25 @@ public abstract class GoapAgent : MonoBehaviour
         };
         statsTimer.Start();
 
-        failedCooloffTimer = new CountdownTimer(1f);
+        locationTimer = new CountdownTimer(5f);
+        locationTimer.OnTimerStop += () =>
+        {
+            UpdateLocationKnowledge();
+            locationTimer.Start();
+        };
+        locationTimer.Start();
     }
 
     protected virtual void UpdateStats()
     {
        
+    }
+
+    public virtual void UpdateLocationKnowledge()
+    {
+        cachedClosestFood = villageManager.GetGrid().FindClosestResource(GetCellAtLocation(), ResourceType.Food, villageManager);
+        cachedClosestWood = villageManager.GetGrid().FindClosestResource(GetCellAtLocation(), ResourceType.Wood, villageManager);
+        cachedClosestStone = villageManager.GetGrid().FindClosestResource(GetCellAtLocation(), ResourceType.Stone, villageManager);
     }
 
     protected void UpdatePlanning()
@@ -114,23 +150,12 @@ public abstract class GoapAgent : MonoBehaviour
     protected void Update()
     {
         statsTimer.Tick();
-
-        if (failedCooloffTimer.IsActive)
-        {
-            failedCooloffTimer.Tick();
-            return;
-        }
+        locationTimer.Tick();
 
         if (currentAction == null)
         {
             if (this is GoapVillage) Debug.Log("Calculating potential new plan");
             CalculatePlan();
-
-            if (actionPlan == null)
-            {
-                failedCooloffTimer.Start();
-            }
-
             if (actionPlan != null && actionPlan.Actions.Count > 0)
             {
                 ResetPathfinding();
@@ -139,6 +164,12 @@ public abstract class GoapAgent : MonoBehaviour
                 if (this is GoapVillage) Debug.Log($"Goal: {currentGoal.Name} with {actionPlan.Actions.Count} actions in plan");
                 currentAction = actionPlan.Actions.Pop();
                 if (this is GoapVillage) Debug.Log($"Popped action: {currentAction.Name}");
+
+                #region Debug
+                currentGoalName = currentGoal != null ? currentGoal.Name : "null";
+                currentActionPlanLength = actionPlan != null ? actionPlan.Actions.Count().ToString() : "null";
+                currentActionName = currentAction != null ? currentAction.Name : "null";
+                #endregion
 
                 // verify preconditions
                 if (currentAction.Preconditions.All(b => b.Evaluate()))
@@ -151,6 +182,12 @@ public abstract class GoapAgent : MonoBehaviour
                     currentAction = null;
                     lastGoal = currentGoal;
                     currentGoal = null;
+
+                    #region Debug
+                    currentGoalName = currentGoal != null ? currentGoal.Name : "null";
+                    currentActionPlanLength = actionPlan != null ? actionPlan.Actions.Count().ToString() : "null";
+                    currentActionName = currentAction != null ? currentAction.Name : "null";
+                    #endregion
                 }
             }
         }
@@ -167,10 +204,16 @@ public abstract class GoapAgent : MonoBehaviour
 
                 if (actionPlan.Actions.Count == 0)
                 {
-                    if (this is GoapVillage) Debug.Log("Plan complete - {name}");
+                    if (this is GoapVillage) Debug.Log($"Plan complete - {name}");
                     lastGoal = currentGoal;
                     actionPlan = null;
                     currentGoal = null;
+
+                    #region Debug
+                    currentGoalName = currentGoal != null ? currentGoal.Name : "null";
+                    currentActionPlanLength = actionPlan != null ? actionPlan.Actions.Count().ToString() : "null";
+                    currentActionName = currentAction != null ? currentAction.Name : "null";
+                    #endregion
                 }
             }
         }
@@ -186,8 +229,10 @@ public abstract class GoapAgent : MonoBehaviour
 
         if (currentGoal != null)
         {
-            Debug.Log("Current goal exists, checking goals with higher priority");
+            if (this is GoapVillage) Debug.Log("Current goal exists, checking goals with higher priority");
             goalsToCheck = new HashSet<AgentGoal>(goals.Where(g => g.Priority > priorityLevel));
+            if (goalsToCheck.Count == 0) return;
+            Debug.Log("Checking higher priority goals (" + goalsToCheck.Count + ")");
         }
 
         ActionPlan potentialPlan = gPlanner.Plan(this, goalsToCheck, lastGoal);
@@ -195,5 +240,10 @@ public abstract class GoapAgent : MonoBehaviour
         {
             actionPlan = potentialPlan;
         }
+    }
+
+    public virtual HexCell GetCellAtLocation()
+    {
+        return null;
     }
 }

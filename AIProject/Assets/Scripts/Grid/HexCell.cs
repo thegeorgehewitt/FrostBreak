@@ -33,6 +33,7 @@ public class HexCell : MonoBehaviour
     [Header("Cell Use")]
     protected int restRating;
     protected int restCapacity;
+    public int RestCapacity => restCapacity;
     protected int heatRating;
     [SerializeField] protected bool isTrackingAgents = false;
     [SerializeField] private List<Agent> agentsPresent;
@@ -140,6 +141,11 @@ public class HexCell : MonoBehaviour
     public void SetManager(VillageManager _villageManager)
     {
         villageManager = _villageManager;
+
+        foreach (ObjectColour colourObject in GetComponentsInChildren<ObjectColour>())
+        {
+            colourObject.Intialise(villageManager.Colour);
+        }
     }
 
     public VillageManager GetManager()

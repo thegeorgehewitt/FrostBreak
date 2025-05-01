@@ -1,6 +1,7 @@
 
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.Events;
 
 public class AStarAgent : MonoBehaviour
 {
@@ -11,7 +12,9 @@ public class AStarAgent : MonoBehaviour
     [SerializeField] private HexCell start;
     [SerializeField] private HexCell end;
     [SerializeField] private LayerMask groundLayer;
-    //private HexCell target;
+
+    public UnityEvent OnNavigationComplete;
+
 
     #region Set Up
 
