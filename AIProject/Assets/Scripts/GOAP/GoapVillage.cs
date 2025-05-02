@@ -139,12 +139,12 @@ public class GoapVillage : GoapAgent
         base.SetupGoals();
 
         goals.Add(new AgentGoal.Builder("Grow Population")
-            .WithPriority(2.5f)
+            .WithPriority(2f)
             .WithDesiredEffect(beliefs["ReachedTargetPopulation"])
             .Build());
 
         goals.Add(new AgentGoal.Builder("House Population")
-            .WithPriority(2.5f)
+            .WithPriority(4f)
             .WithDesiredEffect(beliefs["AllVillagersHoused"])
             .Build());
 
@@ -154,7 +154,7 @@ public class GoapVillage : GoapAgent
             .Build());
 
         goals.Add(new AgentGoal.Builder("Maintain Food Supply")
-            .WithPriority(2)
+            .WithPriority(5)
             .WithDesiredEffect(beliefs["SufficientFoodStored"])
             .Build());
 

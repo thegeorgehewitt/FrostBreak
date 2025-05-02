@@ -75,6 +75,7 @@ public class GoapVillager : GoapAgent
         factory.AddBelief("AgentCanWarmHere", () => GetCellAtLocation().CanHeat()); // concern
 
         factory.AddBelief("AgentRestLow", () => agentNeeds.Rest < 25);
+        factory.AddBelief("AgentRestNotFull", () => agentNeeds.Rest < 50);
         factory.AddBelief("AgentRestCritical", () => agentNeeds.Rest < 5);
         factory.AddBelief("AgentRested", () => agentNeeds.Rest >= 50);
         factory.AddBelief("AgentRestStable", () => agentNeeds.Rest >= 20);
@@ -102,7 +103,7 @@ public class GoapVillager : GoapAgent
         base.SetupActions();
 
         actions.Add(new AgentAction.Builder("Relax")
-            .WithStrategy(new IdleStrategy(5))
+            .WithStrategy(new IdleStrategy(1))
             .AddPrecondition(beliefs["AgentSitting"])
             .AddEffect(beliefs["Nothing"])
             .Build());
@@ -179,10 +180,10 @@ public class GoapVillager : GoapAgent
             .AddEffect(beliefs["AgentWarm"])
             .Build());
 
-        actions.Add(new AgentAction.Builder("Rest")
+        actions.Add(new AgentAction.Builder("Sleep")
             .WithStrategy(new RestStrategy(1, this))
             .AddPrecondition(beliefs["IsNight"])
-            .AddPrecondition(beliefs["AgentRestLow"])
+            //.AddPrecondition(beliefs["AgentRestNotFull"])
             .AddPrecondition(beliefs["AgentCanRestHere"])
             .AddPrecondition(beliefs["AgentLying"])
             .AddEffect(beliefs["AgentRested"])
@@ -277,6 +278,11 @@ public class GoapVillager : GoapAgent
             .WithDesiredEffect(beliefs["AgentHungerStable"])
             .Build());
 
+        goals.Add(new AgentGoal.Builder("Rest At Night")
+            .WithPriority(4)
+            .WithDesiredEffect(beliefs["AgentRested"])
+            .Build());
+
         goals.Add(new AgentGoal.Builder("Keep Up Temperature")
             .WithPriority(3)
             .WithDesiredEffect(beliefs["AgentWarm"])
@@ -284,11 +290,6 @@ public class GoapVillager : GoapAgent
 
         goals.Add(new AgentGoal.Builder("Keep Up Rest")
             .WithPriority(3)
-            .WithDesiredEffect(beliefs["AgentRested"])
-            .Build());
-
-        goals.Add(new AgentGoal.Builder("Rest At Night")
-            .WithPriority(4f)
             .WithDesiredEffect(beliefs["AgentRested"])
             .Build());
 

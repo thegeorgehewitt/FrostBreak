@@ -32,6 +32,7 @@ public class HexCell : MonoBehaviour
     // variables for agents use of cells
     [Header("Cell Use")]
     protected int restRating;
+    public int RestRating => restRating;
     protected int restCapacity;
     public int RestCapacity => restCapacity;
     protected int heatRating;
@@ -101,7 +102,7 @@ public class HexCell : MonoBehaviour
 
     public virtual bool BuildBlocked()
     {
-        return containsBuilding || containsObstacle;
+        return containsBuilding || containsObstacle || isCampfire;
     }
 
     public virtual void AddObstacle()

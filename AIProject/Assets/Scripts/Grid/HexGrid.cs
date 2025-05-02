@@ -21,7 +21,7 @@ public class HexGrid : MonoBehaviour
     [SerializeField] private int numberOfVillages = 1;
     [SerializeField] private float hillAbundance = 20;
     [SerializeField] private float woodsAbundance = 40;
-    [SerializeField] private float landFertility = 60;
+    [SerializeField] private float landFertility = 0.6f;
 
     private Dictionary<VillageManager, HexCell> campCells = new();
     [SerializeField] private GameObject villageManagerPrefab;
@@ -123,7 +123,7 @@ public class HexGrid : MonoBehaviour
                     }
                 }
 
-                land.StoneAbundance = 0.5f;
+                land.SetStoneAbundance(Random.Range(0f, 1f));
             }
         }
     }
@@ -164,9 +164,9 @@ public class HexGrid : MonoBehaviour
     {
         foreach (Land land in cellDictionary.Values.Cast<Land>())
         {
-            if (Random.Range(0, 100)/100 < Mathf.Clamp01(land.Fertility) && land.CheckNavigable())
+            if (Random.Range(0, 100)/100 < Mathf.Clamp01(land.Fertility) && land.GetIsWooded())
             {
-                land.UpdateResource(ResourceType.Food, Random.Range(0, 3));
+                land.UpdateResource(ResourceType.Food, Random.Range(0, 2));
             }
         }
     }
@@ -356,7 +356,7 @@ public class HexGrid : MonoBehaviour
                     neighbourCell is Land neighbourLand)
                 {
                     stoneQuantity += neighbourLand.StoneAbundance * 5f;
-                    neighbourLand.StoneAbundance = 0f;
+                    neighbourLand.SetStoneAbundance(0f);
                 }
             }
 

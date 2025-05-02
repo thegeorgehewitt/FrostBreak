@@ -136,7 +136,7 @@ public class EatStrategy : IActionStrategy
 
     private void Eat()
     {
-        agent.agentNeeds.ChangeHunger(5);
+        agent.agentNeeds.ChangeHunger(2);
         agent.GetCellAtLocation().UpdateResource(ResourceType.Food, -1);
         Complete = true;
     }
@@ -193,7 +193,7 @@ public class RestStrategy : IActionStrategy
 
     private void Rest()
     {
-        agent.agentNeeds.ChangeRest(2);
+        agent.agentNeeds.ChangeRest(agent.GetCellAtLocation().RestRating * 3);
         Complete = true;
     }
 }
@@ -227,8 +227,16 @@ public class CollectFoodStrategy : IActionStrategy
         Complete = true;
 
         agent.GetCellAtLocation().UpdateResource(ResourceType.Food, -1);
-        agent.villageManager.ChangeResource(ResourceType.Food, 1);
-        agent.villageManager.GetGrid().GetCampfireCell(agent.villageManager).UpdateResource(ResourceType.Food, 1);
+        if (agent.GetCellAtLocation() is Land land && land.IsFarmland)
+        {
+            agent.villageManager.ChangeResource(ResourceType.Food, 2);
+            agent.villageManager.GetGrid().GetCampfireCell(agent.villageManager).UpdateResource(ResourceType.Food, 2);
+        }
+        else
+        {
+            agent.villageManager.ChangeResource(ResourceType.Food, 1);
+            agent.villageManager.GetGrid().GetCampfireCell(agent.villageManager).UpdateResource(ResourceType.Food, 1);
+        }
 
         agent.OnRoleComplete?.Invoke();
         agent.roles.Remove(Roles.CollectFood);

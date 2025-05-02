@@ -9,7 +9,7 @@ public class Land : HexCell
 {
     [SerializeField] private float fertility;
     [SerializeField] public float Fertility { get { return fertility; } private set { fertility = value; } }
-    [SerializeField] public float StoneAbundance { get; set; }
+    [SerializeField] public float StoneAbundance { get; private set; }
     [SerializeField] public float ForageableAbundance { get; private set; }
     [SerializeField] public bool IsFarmland { get; private set; }
 
@@ -59,6 +59,7 @@ public class Land : HexCell
         }
         else
         {
+            fertility = 0f;
             resources = new Dictionary<ResourceType, int> { };
         }
     }

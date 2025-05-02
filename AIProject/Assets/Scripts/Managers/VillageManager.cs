@@ -175,6 +175,7 @@ public class VillageManager : MonoBehaviour
 
         List<Land> sortedHouses = houseList;
         sortedHouses.Sort(CompareDistances);
+        sortedHouses.Sort(CompareRestRating);
 
         foreach (Land house in sortedHouses)
         {
@@ -196,6 +197,19 @@ public class VillageManager : MonoBehaviour
 
         if (dist1 > dist2) return -1;
         if (dist2 > dist1) return 1;
+
+        return 0;
+    }
+
+    public int CompareRestRating(HexCell cell1, HexCell cell2)
+    {
+        if (cell1 == cell2) return 0;
+
+        if (cell1 == null) return -1;
+        if (cell2 == null) return 1;
+
+        if (cell1.RestRating > cell2.RestRating) return 1;
+        if (cell1.RestRating < cell2.RestRating) return -1;
 
         return 0;
     }
@@ -225,7 +239,7 @@ public class VillageManager : MonoBehaviour
     // check if desired resource is stored
     public bool CheckSufficientResource(ResourceType type)
     {
-        return villageResources[type] > 15 && villageResources[type] > CurrentPopulation * 5;
+        return villageResources[type] > 15 && villageResources[type] > CurrentPopulation * 4;
     }
 
     // check if resource for for building are available

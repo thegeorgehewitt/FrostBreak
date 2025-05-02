@@ -33,9 +33,9 @@ public class AgentNeeds : MonoBehaviour
 
     private void Start()
     {
-        Hunger = 20;
-        Rest = 20;
-        Temp = 20;
+        Hunger = Random.Range(20f, maxHunger);
+        Rest = Random.Range(20f, maxRest);
+        Temp = Random.Range(20f, maxTemp);
 
         needsBar.SetMaxValues(maxHunger, maxTemp, maxRest);
 
