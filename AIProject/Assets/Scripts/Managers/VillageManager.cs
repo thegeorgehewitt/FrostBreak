@@ -239,7 +239,7 @@ public class VillageManager : MonoBehaviour
     // check if desired resource is stored
     public bool CheckSufficientResource(ResourceType type)
     {
-        return villageResources[type] > 15 && villageResources[type] > CurrentPopulation * 4;
+        return villageResources[type] > 15 && villageResources[type] > CurrentPopulation * 2;
     }
 
     // check if resource for for building are available
