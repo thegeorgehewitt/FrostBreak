@@ -469,7 +469,7 @@ public class CollectStoneStrategy : IActionStrategy
     #endregion
 
 
-    #region Village Strategies
+#region Village Strategies
 
     public class AddAgentStrategy : IActionStrategy
     {
@@ -598,7 +598,9 @@ public class CollectStoneStrategy : IActionStrategy
             selectedVillager = village.AvailableVillagers.First();
             selectedVillager.roles.Add(Roles.CollectWood);
 
-            selectedVillager.OnRoleComplete.AddListener(TaskComplete);
+            TaskComplete();
+
+            //selectedVillager.OnRoleComplete.AddListener(TaskComplete);
         }
 
         public void TaskComplete()
@@ -626,7 +628,9 @@ public class CollectStoneStrategy : IActionStrategy
             selectedVillager = village.AvailableVillagers.First();
             selectedVillager.roles.Add(Roles.CollectFood);
 
-            selectedVillager.OnRoleComplete.AddListener(TaskComplete);
+            TaskComplete();
+
+            //selectedVillager.OnRoleComplete.AddListener(TaskComplete);
         }
 
         public void TaskComplete()
@@ -654,7 +658,9 @@ public class CollectStoneStrategy : IActionStrategy
             selectedVillager = village.AvailableVillagers.First();
             selectedVillager.roles.Add(Roles.CollectStone);
 
-            selectedVillager.OnRoleComplete.AddListener(TaskComplete);
+            TaskComplete();
+
+            //selectedVillager.OnRoleComplete.AddListener(TaskComplete);
         }
 
         public void TaskComplete()

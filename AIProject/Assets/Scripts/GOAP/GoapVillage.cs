@@ -71,6 +71,7 @@ public class GoapVillage : GoapAgent
         actions.Add(new AgentAction.Builder("AddAgent")
             .WithStrategy(new AddAgentStrategy(villageManager))
             .AddPrecondition(beliefs["SufficientFoodStored"])
+            .AddPrecondition(beliefs["AllVillagersHoused"])
             .AddEffect(beliefs["ReachedTargetPopulation"])
             .Build());
         
@@ -143,10 +144,10 @@ public class GoapVillage : GoapAgent
             .WithDesiredEffect(beliefs["ReachedTargetPopulation"])
             .Build());
 
-        goals.Add(new AgentGoal.Builder("House Population")
-            .WithPriority(4f)
-            .WithDesiredEffect(beliefs["AllVillagersHoused"])
-            .Build());
+        //goals.Add(new AgentGoal.Builder("House Population")
+        //    .WithPriority(4f)
+        //    .WithDesiredEffect(beliefs["AllVillagersHoused"])
+        //    .Build());
 
         goals.Add(new AgentGoal.Builder("Maintain Food Production")
             .WithPriority(3)

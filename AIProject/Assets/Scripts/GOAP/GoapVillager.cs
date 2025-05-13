@@ -156,19 +156,20 @@ public class GoapVillager : GoapAgent
             .AddEffect(beliefs["AgentCanWarmHere"])
             .Build());
 
-        actions.Add(new AgentAction.Builder("Eat")
+        actions.Add(new AgentAction.Builder("Eat from Store")
             .WithStrategy(new EatStrategy(5, this))
+            .WithCost(0.9f)
+            .AddPrecondition(beliefs["VillageHasFood"])
             .AddPrecondition(beliefs["AgentHungerLow"])
-            .AddPrecondition(beliefs["AgentAtFood"])
+            .AddPrecondition(beliefs["AgentAtFoodStore"])
             .AddPrecondition(beliefs["AgentSitting"])
             .AddEffect(beliefs["AgentSatiated"])
             .Build());
 
-        actions.Add(new AgentAction.Builder("Eat from Store")
+        actions.Add(new AgentAction.Builder("Eat")
             .WithStrategy(new EatStrategy(5, this))
-            .AddPrecondition(beliefs["VillageHasFood"])
             .AddPrecondition(beliefs["AgentHungerLow"])
-            .AddPrecondition(beliefs["AgentAtFoodStore"])
+            .AddPrecondition(beliefs["AgentAtFood"])
             .AddPrecondition(beliefs["AgentSitting"])
             .AddEffect(beliefs["AgentSatiated"])
             .Build());
@@ -183,25 +184,25 @@ public class GoapVillager : GoapAgent
         actions.Add(new AgentAction.Builder("Sleep")
             .WithStrategy(new RestStrategy(1, this))
             .AddPrecondition(beliefs["IsNight"])
-            //.AddPrecondition(beliefs["AgentRestNotFull"])
             .AddPrecondition(beliefs["AgentCanRestHere"])
             .AddPrecondition(beliefs["AgentLying"])
             .AddEffect(beliefs["AgentRested"])
+            .Build());
+
+        actions.Add(new AgentAction.Builder("Eat from Store (Near Starvation)")
+            .WithStrategy(new EatStrategy(5, this))
+            .WithCost(0.9f)
+            .AddPrecondition(beliefs["AgentHungerCritical"])
+            .AddPrecondition(beliefs["VillageHasFood"])
+            .AddPrecondition(beliefs["AgentAtFoodStore"])
+            .AddPrecondition(beliefs["AgentSitting"])
+            .AddEffect(beliefs["AgentHungerStable"])
             .Build());
 
         actions.Add(new AgentAction.Builder("Eat (Near Starvation)")
             .WithStrategy(new EatStrategy(5, this))
             .AddPrecondition(beliefs["AgentHungerCritical"])
             .AddPrecondition(beliefs["AgentAtFood"])
-            .AddPrecondition(beliefs["AgentSitting"])
-            .AddEffect(beliefs["AgentHungerStable"])
-            .Build());
-
-        actions.Add(new AgentAction.Builder("Eat from Store (Near Starvation)")
-            .WithStrategy(new EatStrategy(5, this))
-            .AddPrecondition(beliefs["AgentHungerCritical"])
-            .AddPrecondition(beliefs["VillageHasFood"])
-            .AddPrecondition(beliefs["AgentAtFoodStore"])
             .AddPrecondition(beliefs["AgentSitting"])
             .AddEffect(beliefs["AgentHungerStable"])
             .Build());

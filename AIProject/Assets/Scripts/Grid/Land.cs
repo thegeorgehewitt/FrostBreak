@@ -21,7 +21,7 @@ public class Land : HexCell
     [SerializeField] private MeshRenderer farmBuildingMesh;
     [SerializeField] private GameObject mineAddOn;
     [SerializeField] private MeshRenderer[] mineSpentMeshes;
-    [SerializeField] private GameObject[] houseMeshes;
+    [SerializeField] private MeshRenderer[] houseMeshes;
 
     public override float H => h * ((GetIsWooded() || IsFarmland)? 3f : 1);
     public override float F => g + H;
@@ -132,7 +132,7 @@ public class Land : HexCell
         containsBuilding = true;
         SetUpResources(new Dictionary<ResourceType, int>());
         Fertility = 0;
-        houseMeshes[0].SetActive(true);
+        houseMeshes[0].enabled = true;
     }
 
     public void UpgradeHouse()
@@ -140,12 +140,12 @@ public class Land : HexCell
         restRating = 5;
         restCapacity = 6;
         heatRating = 4;
-        houseMeshes[0].SetActive(false);
-        houseMeshes[1].SetActive(true);
+        houseMeshes[0].enabled = false;
+        houseMeshes[1].enabled = true;
     }
 
     public bool IsHouseUpgraded()
     {
-        return houseMeshes[1].activeSelf;
+        return houseMeshes[1].enabled;
     }
 }

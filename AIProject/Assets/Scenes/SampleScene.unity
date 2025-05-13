@@ -516,7 +516,7 @@ MonoBehaviour:
   cellLabelPrefab: {fileID: 5948275660301891647, guid: 6fcb9edfc374b4d46bc617125cb6767e, type: 3}
   defaultMesh: {fileID: 703726867841230225, guid: 7343f46bac3873f4ab81fc54d54404ec, type: 3}
   storePrefab: {fileID: 2477666844822439621, guid: 87f45ec60fb5cb44c85d049827c2a6b5, type: 3}
-  numberOfVillages: 2
+  numberOfVillages: 4
   hillAbundance: 0.2
   woodsAbundance: 0.5
   landFertility: 0.4
