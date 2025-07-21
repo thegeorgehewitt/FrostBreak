@@ -17,7 +17,6 @@ public class VillageManager : MonoBehaviour
     private HexCell campCell;
 
     [Header("Villagers")]
-    [SerializeField] private int maxPopulation = 10;
     [SerializeField] private Agent agentPrefab;
     [SerializeField] private GoapVillager goapVillagerPrefab;
     [SerializeField] private BezierSpline splinePrefab;
@@ -56,6 +55,8 @@ public class VillageManager : MonoBehaviour
     // set up village manager and UI
     public void Initialise(GameObject villageInfoHolder, VillageColour villageColour)
     {
+        gameObject.name = villageColour + " Village";
+
         // get world references
         grid = FindObjectOfType<HexGrid>();
         campCell = grid.GetCampfireCell(this);
@@ -65,7 +66,7 @@ public class VillageManager : MonoBehaviour
         villageUI = Instantiate(UIPrefab, Vector3.zero, Quaternion.identity);
         villageUI.transform.SetParent(villageInfoHolder.transform, false);
         LayoutRebuilder.ForceRebuildLayoutImmediate(villageInfoHolder.transform as RectTransform);
-        villageUI.GetComponent<UpdateVillageUI>().Initialise(villageResources[ResourceType.Food], villageResources[ResourceType.Wood], villageResources[ResourceType.Stone], CurrentPopulation);
+        villageUI.GetComponent<UpdateVillageUI>().Initialise(villageColour.ToString() + " Village", villageResources[ResourceType.Food], villageResources[ResourceType.Wood], villageResources[ResourceType.Stone], CurrentPopulation);
 
 
         // intitialise stores
@@ -98,19 +99,35 @@ public class VillageManager : MonoBehaviour
     {
         GoapVillager newAgent = Instantiate<GoapVillager>(goapVillagerPrefab, grid.GetRandomNavigable().transform.position, Quaternion.identity, null);
         BezierSpline newSpline = Instantiate<BezierSpline>(splinePrefab, grid.transform);
+        newAgent.name = "Agent" + (CurrentPopulation + 1);
         newAgent.Initialise(this, newSpline);
 
         goapVillagers.Add(newAgent);
-        newAgent.name = "Agent" + CurrentPopulation;
         newSpline.name = newAgent.name + "Spline";
         villageUI.GetComponent<UpdateVillageUI>().UpdatePopulation(CurrentPopulation);
+
+        if (houseList.Count > 0 && houseList.Any(h => !h.CapcityReached))
+        {
+            foreach (HexCell house in houseList)
+            {
+                if (house.CapcityReached) continue;
+
+                house.AgentAssigned();
+                newAgent.AssignRestPlace(house);
+
+                break;
+            }
+        }
 
         return newAgent;
     }
     
     public void AgentDeath(GoapVillager agent)
     {
+        agent.assignedRest.RemovedAgent();
+
         goapVillagers.Remove(agent);
+
         villageUI.GetComponent<UpdateVillageUI>().UpdatePopulation(CurrentPopulation);
     }
 
@@ -135,6 +152,17 @@ public class VillageManager : MonoBehaviour
     {
         houseList.Add(grid.PlaceHouse(this));
         OnLocationUpdated?.Invoke();
+
+        if (goapVillagers.Any(g => g.assignedRest == GetCampfire()))
+        {
+            foreach(GoapVillager villager in goapVillagers.Where(g => g.assignedRest == GetCampfire()))
+            {
+                villager.assignedRest = houseList.Last();
+                houseList.Last().AgentAssigned();
+
+                if (houseList.Last().CapcityReached) break;
+            }
+        }
     }
 
     public bool UpgradeHouse()
@@ -144,6 +172,18 @@ public class VillageManager : MonoBehaviour
         {
             grid.UpgradeHouse(HouseToUpgrade());
             OnLocationUpdated?.Invoke();
+
+            if (goapVillagers.Any(g => g.assignedRest == GetCampfire()))
+            {
+                foreach (GoapVillager villager in goapVillagers.Where(g => g.assignedRest == GetCampfire()))
+                {
+                    villager.assignedRest = houseList.Last();
+                    houseList.Last().AgentAssigned();
+
+                    if (houseList.Last().CapcityReached) break;
+                }
+            }
+
             return true;
         }
 
@@ -230,16 +270,19 @@ public class VillageManager : MonoBehaviour
         villageResources[type] = Mathf.Clamp(villageResources[type] + change, 0, storageLimit - villageResources.Values.Sum());
         villageUI.GetComponent<UpdateVillageUI>().UpdateResource(type, villageResources[type]);
 
-        if (type == ResourceType.Food)
-        {
-            campCell.GetStore(ResourceType.Food).UpdateObjects(villageResources[ResourceType.Food]);
-        }
+        campCell.GetStore(type).UpdateObjects(villageResources[type]);
     }
 
     // check if desired resource is stored
     public bool CheckSufficientResource(ResourceType type)
     {
-        return villageResources[type] > 15 && villageResources[type] > CurrentPopulation * 2;
+        return villageResources[type] > 15 && villageResources[type] >= CurrentPopulation * 5;
+    }
+
+    // check if desired resource is stored
+    public bool CheckSufficientFoodForGrowth()
+    {
+        return villageResources[ResourceType.Food] >= (CurrentPopulation + 1) * 5;
     }
 
     // check if resource for for building are available

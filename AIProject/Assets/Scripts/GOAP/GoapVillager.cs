@@ -7,7 +7,7 @@ using static CollectStoneStrategy;
 public class GoapVillager : GoapAgent
 {
     public AgentNeeds agentNeeds;
-    public bool relaxed = false;
+    [SerializeField] private TaskDisplay taskDisplay;
 
     [Header("Pathfinding")]
     public AStarAgent aStarAgent;
@@ -20,7 +20,7 @@ public class GoapVillager : GoapAgent
 
     // Agent Knowledge
 
-    private HexCell cachedRest;
+    public HexCell assignedRest;
     private HexCell cachedWarm;
 
     public UnityEvent OnRoleComplete;
@@ -37,6 +37,10 @@ public class GoapVillager : GoapAgent
     public override void Initialise(VillageManager villageManager, BezierSpline spline)
     {
         this.villageManager = villageManager;
+        assignedRest = villageManager.GetCampfire();
+
+        gameObject.name = gameObject.name + " of " + villageManager.Colour + " Village";
+
         foreach (ObjectColour colourObject in GetComponentsInChildren<ObjectColour>())
         {
             colourObject.Intialise(villageManager.Colour);
@@ -45,6 +49,16 @@ public class GoapVillager : GoapAgent
         aStarAgent.Initialise(spline);
 
         base.Initialise();
+    }
+
+    protected override void Update()
+    {
+        base.Update();
+
+        if (taskUpdated == true && currentGoal != null && currentAction != null)
+        {
+            taskDisplay.UpdateTask(currentGoal.Name + " - " + currentAction.Name);
+        }
     }
 
     protected override BeliefFactory SetupBeliefs()
@@ -79,14 +93,15 @@ public class GoapVillager : GoapAgent
         factory.AddBelief("AgentRestCritical", () => agentNeeds.Rest < 5);
         factory.AddBelief("AgentRested", () => agentNeeds.Rest >= 50);
         factory.AddBelief("AgentRestStable", () => agentNeeds.Rest >= 20);
-        factory.AddBelief("AgentCanRestHere", () => GetCellAtLocation().CanRest()); // concern
+        factory.AddBelief("AgentCanRestHere", () => GetCellAtLocation() == assignedRest); // concern
 
         factory.AddBelief("VillageHasFood", () => villageManager.GetResourceStored(ResourceType.Food)); // concern
+        factory.AddBelief("VillageHasNoFood", () => !villageManager.GetResourceStored(ResourceType.Food)); // concern
 
-        factory.AddLocationBelief("NearestRest", 100f, cachedRest.transform);
+        factory.AddLocationBelief("NearestRest", 1000f, assignedRest.transform);
         factory.AddLocationBelief("NearestWarm", 100f, cachedWarm.transform);
 
-        factory.AddBelief("AgentAtFood", () => GetCellAtLocation().HasResource(ResourceType.Food)); // concern
+        factory.AddBelief("AgentAtFood", () => GetCellAtLocation().HasResource(ResourceType.Food) && GetCellAtLocation() != villageManager.GetCampfire()); // concern
         factory.AddBelief("AgentAtFoodStore", () => GetCellAtLocation() == villageManager.GetCampfire()); // concern
         factory.AddBelief("AgentAtWood", () => GetCellAtLocation().HasResource(ResourceType.Wood)); // concern
         factory.AddBelief("AgentAtStone", () => GetCellAtLocation().HasResource(ResourceType.Stone)); // concern
@@ -103,7 +118,7 @@ public class GoapVillager : GoapAgent
         base.SetupActions();
 
         actions.Add(new AgentAction.Builder("Relax")
-            .WithStrategy(new IdleStrategy(1))
+            .WithStrategy(new IdleStrategy(3))
             .AddPrecondition(beliefs["AgentSitting"])
             .AddEffect(beliefs["Nothing"])
             .Build());
@@ -143,21 +158,21 @@ public class GoapVillager : GoapAgent
             .Build());
 
         actions.Add(new AgentAction.Builder("Move To Rest")
-            .WithStrategy(new GoToStrategy(this, cachedRest))
+            .WithStrategy(new GoToStrategy(this, assignedRest))
             .AddPrecondition(beliefs["AgentStanding"])
-            .AddPrecondition(beliefs["NearestRest"])
+            //.AddPrecondition(beliefs["NearestRest"])
             .AddEffect(beliefs["AgentCanRestHere"])
             .Build());
 
         actions.Add(new AgentAction.Builder("Move To Warm")
             .WithStrategy(new GoToStrategy(this, cachedWarm))
             .AddPrecondition(beliefs["AgentStanding"])
-            .AddPrecondition(beliefs["NearestWarm"])
+            //.AddPrecondition(beliefs["NearestWarm"])
             .AddEffect(beliefs["AgentCanWarmHere"])
             .Build());
 
         actions.Add(new AgentAction.Builder("Eat from Store")
-            .WithStrategy(new EatStrategy(5, this))
+            .WithStrategy(new EatStrategy(3, this))
             .WithCost(0.9f)
             .AddPrecondition(beliefs["VillageHasFood"])
             .AddPrecondition(beliefs["AgentHungerLow"])
@@ -167,22 +182,23 @@ public class GoapVillager : GoapAgent
             .Build());
 
         actions.Add(new AgentAction.Builder("Eat")
-            .WithStrategy(new EatStrategy(5, this))
+            .WithStrategy(new EatStrategy(3, this))
             .AddPrecondition(beliefs["AgentHungerLow"])
+            .AddPrecondition(beliefs["VillageHasNoFood"])
             .AddPrecondition(beliefs["AgentAtFood"])
             .AddPrecondition(beliefs["AgentSitting"])
             .AddEffect(beliefs["AgentSatiated"])
             .Build());
 
         actions.Add(new AgentAction.Builder("Warm Up")
-            .WithStrategy(new WarmUpStrategy(1, this))
+            .WithStrategy(new WarmUpStrategy(2, this))
             .AddPrecondition(beliefs["AgentTempLow"])
             .AddPrecondition(beliefs["AgentCanWarmHere"])
             .AddEffect(beliefs["AgentWarm"])
             .Build());
 
         actions.Add(new AgentAction.Builder("Sleep")
-            .WithStrategy(new RestStrategy(1, this))
+            .WithStrategy(new RestStrategy(3, this))
             .AddPrecondition(beliefs["IsNight"])
             .AddPrecondition(beliefs["AgentCanRestHere"])
             .AddPrecondition(beliefs["AgentLying"])
@@ -190,7 +206,7 @@ public class GoapVillager : GoapAgent
             .Build());
 
         actions.Add(new AgentAction.Builder("Eat from Store (Near Starvation)")
-            .WithStrategy(new EatStrategy(5, this))
+            .WithStrategy(new EatStrategy(3, this))
             .WithCost(0.9f)
             .AddPrecondition(beliefs["AgentHungerCritical"])
             .AddPrecondition(beliefs["VillageHasFood"])
@@ -200,8 +216,9 @@ public class GoapVillager : GoapAgent
             .Build());
 
         actions.Add(new AgentAction.Builder("Eat (Near Starvation)")
-            .WithStrategy(new EatStrategy(5, this))
+            .WithStrategy(new EatStrategy(3, this))
             .AddPrecondition(beliefs["AgentHungerCritical"])
+            .AddPrecondition(beliefs["VillageHasNoFood"])
             .AddPrecondition(beliefs["AgentAtFood"])
             .AddPrecondition(beliefs["AgentSitting"])
             .AddEffect(beliefs["AgentHungerStable"])
@@ -215,7 +232,7 @@ public class GoapVillager : GoapAgent
             .Build());
 
         actions.Add(new AgentAction.Builder("Pass Out")
-            .WithStrategy(new RestStrategy(1, this))
+            .WithStrategy(new RestStrategy(3, this))
             .AddPrecondition(beliefs["AgentRestCritical"])
             .AddPrecondition(beliefs["AgentLying"])
             .AddEffect(beliefs["AgentRestStable"])
@@ -223,6 +240,7 @@ public class GoapVillager : GoapAgent
 
         actions.Add(new AgentAction.Builder("Collect Food")
             .WithStrategy(new CollectFoodStrategy(1, this))
+            .AddPrecondition(beliefs["AgentStanding"])
             .AddPrecondition(beliefs["HasCollectFoodRole"])
             .AddPrecondition(beliefs["AgentAtFood"])
             .AddEffect(beliefs["SufficientFoodStored"])
@@ -230,6 +248,7 @@ public class GoapVillager : GoapAgent
 
         actions.Add(new AgentAction.Builder("Collect Wood")
             .WithStrategy(new CollectWoodStrategy(1, this))
+            .AddPrecondition(beliefs["AgentStanding"])
             .AddPrecondition(beliefs["HasCollectWoodRole"])
             .AddPrecondition(beliefs["AgentAtWood"])
             .AddEffect(beliefs["SufficientWoodStored"])
@@ -237,6 +256,7 @@ public class GoapVillager : GoapAgent
 
         actions.Add(new AgentAction.Builder("Collect Stone")
             .WithStrategy(new CollectStoneStrategy(1, this))
+            .AddPrecondition(beliefs["AgentStanding"])
             .AddPrecondition(beliefs["HasCollectStoneRole"])
             .AddPrecondition(beliefs["AgentAtStone"])
             .AddEffect(beliefs["SufficientStoneStored"])
@@ -266,63 +286,74 @@ public class GoapVillager : GoapAgent
 
         goals.Add(new AgentGoal.Builder("Handle Critical Temp")
             .WithPriority(5)
+            .WithPrecondition(beliefs["AgentTempCritical"])
             .WithDesiredEffect(beliefs["AgentTempStable"])
             .Build());
 
         goals.Add(new AgentGoal.Builder("Handle Critical Rest")
             .WithPriority(5)
+            .WithPrecondition(beliefs["AgentRestCritical"])
             .WithDesiredEffect(beliefs["AgentRestStable"])
             .Build());
 
         goals.Add(new AgentGoal.Builder("Handle Critical Hunger")
             .WithPriority(5)
+            .WithPrecondition(beliefs["AgentHungerCritical"])
             .WithDesiredEffect(beliefs["AgentHungerStable"])
             .Build());
 
         goals.Add(new AgentGoal.Builder("Rest At Night")
             .WithPriority(4)
+            .WithPrecondition(beliefs["IsNight"])
             .WithDesiredEffect(beliefs["AgentRested"])
             .Build());
 
         goals.Add(new AgentGoal.Builder("Keep Up Temperature")
             .WithPriority(3)
+            .WithPrecondition(beliefs["IsDay"])
             .WithDesiredEffect(beliefs["AgentWarm"])
             .Build());
 
         goals.Add(new AgentGoal.Builder("Keep Up Rest")
             .WithPriority(3)
+            .WithPrecondition(beliefs["IsDay"])
             .WithDesiredEffect(beliefs["AgentRested"])
             .Build());
 
         goals.Add(new AgentGoal.Builder("Keep Up Hunger")
             .WithPriority(3)
+            .WithPrecondition(beliefs["IsDay"])
             .WithDesiredEffect(beliefs["AgentSatiated"])
             .Build());
 
         goals.Add(new AgentGoal.Builder("Collect Wood")
             .WithPriority(2)
+            .WithPrecondition(beliefs["IsDay"])
             .WithDesiredEffect(beliefs["SufficientWoodStored"])
             .Build());
 
         goals.Add(new AgentGoal.Builder("Collect Stone")
             .WithPriority(2)
+            .WithPrecondition(beliefs["IsDay"])
             .WithDesiredEffect(beliefs["SufficientStoneStored"])
             .Build());
 
         goals.Add(new AgentGoal.Builder("Collect Food")
             .WithPriority(2)
+            .WithPrecondition(beliefs["IsDay"])
             .WithDesiredEffect(beliefs["SufficientFoodStored"])
             .Build());
 
-        goals.Add(new AgentGoal.Builder("Chill Out")
-            .WithPriority(1)
-            .WithDesiredEffect(beliefs["Nothing"])
-            .Build());
+        //goals.Add(new AgentGoal.Builder("Chill Out")
+        //    .WithPriority(1)
+        //    .WithPrecondition(beliefs["IsDay"])
+        //    .WithDesiredEffect(beliefs["Nothing"])
+        //    .Build());
 
-        goals.Add(new AgentGoal.Builder("Wander")
-            .WithPriority(1)
-            .WithDesiredEffect(beliefs["AgentMoving"])
-            .Build());
+        //goals.Add(new AgentGoal.Builder("Wander")
+        //    .WithPriority(1)
+        //    .WithDesiredEffect(beliefs["AgentMoving"])
+        //    .Build());
     }
 
     protected override void UpdateStats()
@@ -355,7 +386,6 @@ public class GoapVillager : GoapAgent
     {
         base.UpdateLocationKnowledge();
 
-        cachedRest = villageManager.GetRestPlace(GetCellAtLocation());
         cachedWarm = villageManager.GetCampfire();
     }
 
@@ -395,6 +425,16 @@ public class GoapVillager : GoapAgent
         villageManager.AgentDeath(this);
         Destroy(aStarAgent.GetSpline().gameObject);
         Destroy(gameObject);
+    }
+
+    public void AssignRestPlace(HexCell restPlace)
+    {
+        assignedRest = restPlace;
+    }
+
+    public void UnassignRestPlace()
+    {
+        assignedRest = villageManager.GetCampfire();
     }
 }
 

@@ -12,5 +12,5 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: af73babe5401fd749997a32c3ce77555, type: 3}
   m_Name: HouseRequirement
   m_EditorClassIdentifier: 
-  requriedWood: 10
+  requriedWood: 20
   requriedStone: 0

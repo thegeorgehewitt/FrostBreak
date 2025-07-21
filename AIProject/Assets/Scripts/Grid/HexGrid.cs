@@ -1,3 +1,4 @@
+using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
 using TMPro;
@@ -13,6 +14,7 @@ public class HexGrid : MonoBehaviour
     [Header("HexCell")]
     [SerializeField] private HexCell cellPrefab;
     [SerializeField] private Land landPrefab;
+    [SerializeField] private GameObject cloudPrefab;
     [SerializeField] private TMP_Text cellLabelPrefab;
     [SerializeField] private Mesh defaultMesh;
     [SerializeField] private GameObject storePrefab;
@@ -55,13 +57,22 @@ public class HexGrid : MonoBehaviour
         int xOffset = width / 2;
         int zOffset = height / 2;
 
-        for (int z = 0; z < height; z++)
+        for (int z = 0; z < 60; z++)
         {
-            for (int x = 0; x < width; x++)
+            for (int x = 0; x < 60; x++)
             {
-                CreateCell(x - xOffset, z - zOffset);
+                if (x < (30 + width/2) && x > (30 - width/2) && z < (30 + height / 2) && z > (30 - height / 2)) CreateCell(x - xOffset, z - zOffset);
+                else CreateCloudCell(x - xOffset, z - zOffset);
             }
         }
+
+        //for (int z = height; z < 200; z++)
+        //{
+        //    for(int x = width; x < 200; x++)
+        //    {
+        //        CreateCloudCell(x - xOffset, z - zOffset);
+        //    }
+        //}
         #endregion
 
         HashSet<HexCell> usedCampCells = new HashSet<HexCell>();
@@ -106,21 +117,25 @@ public class HexGrid : MonoBehaviour
                     land.AddObstacle();
                     land.SetFertility(0f);
                 }
-                else if (roll < hillChance + woodsChance)
+                else if (roll < woodsChance)
                 {
                     land.SetUpResources(new Dictionary<ResourceType, int> {
                     { ResourceType.Wood, 5 }, { ResourceType.Food, 0 }
-                });
+                    });
 
                     land.UpdateIsWooded(true);
 
-                    float fertility = Random.Range(0, Mathf.Clamp01(landFertility) * 0.5f);
+                    float fertility = Random.Range(0, 0.3f /*Mathf.Clamp01(landFertility) * 0.5f*/ );
                     land.SetFertility(fertility);
 
-                    if (fertility > 0.1f)
+                    if (fertility > 0.15f)
                     {
                         land.UpdateResource(ResourceType.Food, 1);
                     }
+                }
+                else
+                {
+                    land.SetFertility(0f);
                 }
 
                 land.SetStoneAbundance(Random.Range(0f, 1f));
@@ -158,15 +173,31 @@ public class HexGrid : MonoBehaviour
         cellDictionary.Add(land.GetCoordinatesVec(), land);
     }
 
+    private void CreateCloudCell(int x, int z)
+    {
+        // define positin with offset for hexgrid
+        Vector3 position;
+        position.x = (x
+            + z * 0.5f /* offset location by half of z - stagger */
+            - z / 2) /* integer z is divided - every other cell is moved back */
+            * (HexMetrics.innerRadius * 2f);
+        position.y = Random.Range(0.0f, 0.5f);
+        position.z = z * (HexMetrics.outerRadius * 1.5f);
+
+        GameObject cloud = Instantiate<GameObject>(cloudPrefab);
+        cloud.transform.localPosition = position;
+        cloud.transform.parent = gridCanvas.transform;
+    }
+
     #endregion
 
     public void UpdateResource()
     {
         foreach (Land land in cellDictionary.Values.Cast<Land>())
         {
-            if (Random.Range(0, 100)/100 < Mathf.Clamp01(land.Fertility) && land.GetIsWooded())
+            if (Random.Range(0, 100)/100 < Mathf.Clamp01(land.Fertility) && (land.GetIsWooded() || land.IsFarmland))
             {
-                land.UpdateResource(ResourceType.Food, Random.Range(0, 2));
+                land.UpdateResource(ResourceType.Food, Random.Range(1, 2));
             }
         }
     }
@@ -206,7 +237,7 @@ public class HexGrid : MonoBehaviour
         return campCells[village];
     }
 
-    // return closest cell with food value above 0
+    // return closest cell with given resource value above 0
     public HexCell FindClosestResource(HexCell start, ResourceType type, VillageManager village)
     {
         if (start == null) return null;
@@ -219,10 +250,14 @@ public class HexGrid : MonoBehaviour
         {
             HexCell cell = entry.Value;
 
-            if (cell.HasResource(type) && (cell.GetManager() == village || cell.GetManager() == null))
+            if (campCells.Values.Contains(cell)) continue;
+
+            float sqrDist = (cell.transform.position - startPos).sqrMagnitude;
+            if (sqrDist > smallestDist) continue;
+
+            if (cell.HasResource(type) && (cell.GetManager() == null || cell.GetManager() == village))
             {
-                float sqrDist = (cell.transform.position - startPos).sqrMagnitude;
-                if (sqrDist < smallestDist)
+                if (closestResource == null || !(closestResource as Land).IsFarmland || (cell as Land).IsFarmland )
                 {
                     smallestDist = sqrDist;
                     closestResource = cell;
@@ -232,6 +267,43 @@ public class HexGrid : MonoBehaviour
 
         return closestResource;
     }
+    //{
+    //    if (start == null) return null;
+
+    //    Queue<HexCell> queue = new Queue<HexCell>();
+    //    HashSet<HexCell> visited = new HashSet<HexCell>();
+
+    //    queue.Enqueue(start);
+    //    visited.Add(start);
+
+    //    while (queue.Count > 0)
+    //    {
+    //        HexCell current = queue.Dequeue();
+
+    //        // Skip camp cells
+    //        if (!campCells.Values.Contains(current))
+    //        {
+    //            // Resource check
+    //            if (current.HasResource(type) && (current.GetManager() == null || current.GetManager() == village))
+    //            {
+    //                return current; // This is the closest match
+    //            }
+    //        }
+
+    //        // Enqueue neighbors
+    //        List<HexCell> neighbours = GetNeighbours(current);
+    //        foreach (HexCell neighbor in neighbours)
+    //        {
+    //            if (neighbor != null && !visited.Contains(neighbor))
+    //            {
+    //                visited.Add(neighbor);
+    //                queue.Enqueue(neighbor);
+    //            }
+    //        }
+    //    }
+
+    //    return null; // No resource found
+    //}
 
     // return a random cell which is navigable
     public HexCell GetRandomNavigable()
@@ -297,7 +369,7 @@ public class HexGrid : MonoBehaviour
                 // check dictionary for hex cell with this coordinate
                 if (cellDictionary.TryGetValue(neighbourPosition, out HexCell neighbourCell) && neighbourCell.CheckNavigable() && neighbourCell is Land landNeighbour && !landNeighbour.BuildBlocked())
                 {
-                    neighbourCell.SetUpResources(new Dictionary<ResourceType, int>() { { ResourceType.Food, 0 } });
+                    neighbourCell.UpdateResource(ResourceType.Food, 1);
                     landNeighbour.PlaceFarmLand();
                     landNeighbour.SetManager(village);
                 }

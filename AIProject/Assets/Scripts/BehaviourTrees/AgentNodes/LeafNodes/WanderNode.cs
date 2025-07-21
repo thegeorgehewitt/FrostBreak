@@ -1,5 +1,4 @@
 using UnityEngine;
-using UnityEngine.InputSystem.Android;
 
 // go to a random navigable cell
 public class WanderNode : NodeAgent

@@ -62,6 +62,8 @@ public class Land : HexCell
             fertility = 0f;
             resources = new Dictionary<ResourceType, int> { };
         }
+
+        UpdateMesh(noResourceMesh);
     }
 
     public override bool BuildBlocked()
@@ -125,13 +127,16 @@ public class Land : HexCell
     public void PlaceHouse()
     {
         UpdateIsWooded(false);
+        containsBuilding = true;
+
         isTrackingAgents = true;
+
         restRating = 3;
         restCapacity = 3;
         heatRating = 2;
-        containsBuilding = true;
-        SetUpResources(new Dictionary<ResourceType, int>());
         Fertility = 0;
+        SetUpResources(new Dictionary<ResourceType, int>());
+
         houseMeshes[0].enabled = true;
     }
 
@@ -140,6 +145,7 @@ public class Land : HexCell
         restRating = 5;
         restCapacity = 6;
         heatRating = 4;
+
         houseMeshes[0].enabled = false;
         houseMeshes[1].enabled = true;
     }
@@ -147,5 +153,15 @@ public class Land : HexCell
     public bool IsHouseUpgraded()
     {
         return houseMeshes[1].enabled;
+    }
+
+    public override void UpdateResource(ResourceType resourceType, int change)
+    {
+        base.UpdateResource(resourceType, change);
+
+        if (IsFarmland)
+        {
+            farmLandMesh.enabled = resources.GetValueOrDefault(resourceType) > 0;
+        }
     }
 }

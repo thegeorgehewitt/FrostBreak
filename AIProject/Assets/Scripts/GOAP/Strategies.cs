@@ -82,27 +82,22 @@ public class IdleStrategy : IActionStrategy
     public bool Complete { get; private set; }
 
     readonly CountdownTimer timer;
-    //readonly GoapVillager agent;
 
     public IdleStrategy(float duration)
     {
         timer = new CountdownTimer(duration);
         timer.OnTimerStart += () => Complete = false;
         timer.OnTimerStop += () => Complete = true;
-
-        //this.agent = agent;
     }
 
     public void Start()
     {
-        //agent.animator.SetTrigger("StandUp");
         timer.Start();
     }
     public void Update() => timer.Tick();
     public void Stop()
     {
         timer.Stop();
-        //agent.relaxed = true;
     }
 
 }
@@ -193,7 +188,8 @@ public class RestStrategy : IActionStrategy
 
     private void Rest()
     {
-        agent.agentNeeds.ChangeRest(agent.GetCellAtLocation().RestRating * 3);
+        int restRating = agent.GetCellAtLocation().RestRating;
+        agent.agentNeeds.ChangeRest((restRating == 0 ? 1 : restRating) * 3);
         Complete = true;
     }
 }

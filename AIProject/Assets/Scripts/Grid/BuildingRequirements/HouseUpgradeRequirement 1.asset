@@ -13,4 +13,4 @@ MonoBehaviour:
   m_Name: HouseUpgradeRequirement 1
   m_EditorClassIdentifier: 
   requriedWood: 0
-  requriedStone: 10
+  requriedStone: 20

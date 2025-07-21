@@ -4,6 +4,7 @@ public class AgentGoal
 {
     public string Name { get; }
     public float Priority { get; private set; }
+    public HashSet<AgentBelief> Preconditions { get; } = new();
     public HashSet<AgentBelief> DesiredEffects { get; } = new();
     public HashSet<AgentBelief> RequiredEffects { get; } = new();
 
@@ -19,6 +20,12 @@ public class AgentGoal
         public Builder(string name)
         {
             goal = new AgentGoal(name);
+        }
+
+        public Builder WithPrecondition(AgentBelief precondition)
+        {
+            goal.Preconditions.Add(precondition);
+            return this;
         }
 
         public Builder WithPriority(float priority)

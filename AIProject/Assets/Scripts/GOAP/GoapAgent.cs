@@ -11,6 +11,8 @@ public abstract class GoapAgent : MonoBehaviour
     public string currentGoalName;
     public string currentActionPlanLength;
     public string currentActionName;
+    public bool debugEnabled;
+    protected bool taskUpdated;
     #endregion
 
     public VillageManager villageManager;
@@ -64,7 +66,6 @@ public abstract class GoapAgent : MonoBehaviour
 
     protected virtual void Awake()
     {
-        //aStarAgent = GetComponent<AStarAgent>();
         gPlanner = new GoapPlanner();
     }
 
@@ -93,6 +94,7 @@ public abstract class GoapAgent : MonoBehaviour
         BeliefFactory factory = new BeliefFactory(this, beliefs);
 
         factory.AddBelief("IsNight", () => isNight);
+        factory.AddBelief("IsDay", () => !isNight);
 
         factory.AddBelief("FoodCollectable", () => cachedClosestFood != null);
         factory.AddBelief("WoodCollectable", () => cachedClosestWood != null);
@@ -147,23 +149,25 @@ public abstract class GoapAgent : MonoBehaviour
 
     }
 
-    protected void Update()
+    protected virtual void Update()
     {
+        taskUpdated = false;
+
         statsTimer.Tick();
         locationTimer.Tick();
 
         if (currentAction == null)
         {
-            if (this is GoapVillage) Debug.Log("Calculating potential new plan");
+            if (debugEnabled) Debug.Log("Calculating potential new plan");
             CalculatePlan();
             if (actionPlan != null && actionPlan.Actions.Count > 0)
             {
                 ResetPathfinding();
 
                 currentGoal = actionPlan.AgentGoal;
-                if (this is GoapVillage) Debug.Log($"Goal: {currentGoal.Name} with {actionPlan.Actions.Count} actions in plan");
+                //if (debugEnabled) Debug.Log($"Goal: {currentGoal.Name} with {actionPlan.Actions.Count} actions in plan");
                 currentAction = actionPlan.Actions.Pop();
-                if (this is GoapVillage) Debug.Log($"Popped action: {currentAction.Name}");
+                //if (debugEnabled) Debug.Log($"Popped action: {currentAction.Name}");
 
                 #region Debug
                 currentGoalName = currentGoal != null ? currentGoal.Name : "null";
@@ -174,11 +178,12 @@ public abstract class GoapAgent : MonoBehaviour
                 // verify preconditions
                 if (currentAction.Preconditions.All(b => b.Evaluate()))
                 {
+                    taskUpdated = true;
                     currentAction.Start();
                 }
                 else
                 {
-                    if (this is GoapVillage) Debug.Log("Preconditions not met, clearing current action and goal");
+                    if (debugEnabled) Debug.Log("Preconditions not met, clearing current action and goal");
                     currentAction = null;
                     lastGoal = currentGoal;
                     currentGoal = null;
@@ -198,13 +203,15 @@ public abstract class GoapAgent : MonoBehaviour
 
             if (currentAction.Complete)
             {
-                if (this is GoapVillage) Debug.Log($"{currentAction.Name} complete - {name}");
+                taskUpdated = true;
+
+                if (debugEnabled) Debug.Log($"{currentAction.Name} complete - {name}");
                 currentAction.Stop();
                 currentAction = null;
 
                 if (actionPlan.Actions.Count == 0)
                 {
-                    if (this is GoapVillage) Debug.Log($"Plan complete - {name}");
+                    if (debugEnabled) Debug.Log($"Plan complete - {name}");
                     lastGoal = currentGoal;
                     actionPlan = null;
                     currentGoal = null;
@@ -229,10 +236,10 @@ public abstract class GoapAgent : MonoBehaviour
 
         if (currentGoal != null)
         {
-            if (this is GoapVillage) Debug.Log("Current goal exists, checking goals with higher priority");
+            //if (debugEnabled) Debug.Log("Current goal exists, checking goals with higher priority");
             goalsToCheck = new HashSet<AgentGoal>(goals.Where(g => g.Priority > priorityLevel));
             if (goalsToCheck.Count == 0) return;
-            Debug.Log("Checking higher priority goals (" + goalsToCheck.Count + ")");
+            //Debug.Log("Checking higher priority goals (" + goalsToCheck.Count + ")");
         }
 
         ActionPlan potentialPlan = gPlanner.Plan(this, goalsToCheck, lastGoal);

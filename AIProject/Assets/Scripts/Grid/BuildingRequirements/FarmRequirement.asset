@@ -12,5 +12,5 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: af73babe5401fd749997a32c3ce77555, type: 3}
   m_Name: FarmRequirement
   m_EditorClassIdentifier: 
-  requriedWood: 8
-  requriedStone: 2
+  requriedWood: 16
+  requriedStone: 4

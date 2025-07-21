@@ -30,9 +30,10 @@ public class GoapVillage : GoapAgent
 
         factory.AddBelief("Nothing", () => false);
 
-        factory.AddBelief("ReachedTargetPopulation", () => villageManager.CurrentPopulation >= 10);
+        factory.AddBelief("ReachedTargetPopulation", () => villageManager.CurrentPopulation >= 30);
 
         factory.AddBelief("AllVillagersHoused", () => villageManager.CurrentPopulation <= HouseCapacity);
+        //factory.AddBelief("SufficientFoodForGrowth", () => villageManager.CheckSufficientFoodForGrowth());
 
         factory.AddBelief("SufficientFoodStored", () => villageManager.CheckSufficientResource(ResourceType.Food));
         factory.AddBelief("SufficientWoodStored", () => villageManager.CheckSufficientResource(ResourceType.Wood));
@@ -72,6 +73,7 @@ public class GoapVillage : GoapAgent
             .WithStrategy(new AddAgentStrategy(villageManager))
             .AddPrecondition(beliefs["SufficientFoodStored"])
             .AddPrecondition(beliefs["AllVillagersHoused"])
+            .AddPrecondition(beliefs["SufficientFoodProduction"])
             .AddEffect(beliefs["ReachedTargetPopulation"])
             .Build());
         
@@ -132,6 +134,7 @@ public class GoapVillage : GoapAgent
             .AddPrecondition(beliefs["FoodCollectible"])
             .AddPrecondition(beliefs["VillagerAvailable"])
             .AddEffect(beliefs["SufficientFoodStored"])
+            .AddEffect(beliefs["SufficientFoodStored"])
             .Build());
     }
 
@@ -140,37 +143,43 @@ public class GoapVillage : GoapAgent
         base.SetupGoals();
 
         goals.Add(new AgentGoal.Builder("Grow Population")
-            .WithPriority(2f)
+            .WithPriority(6f)
+            .WithPrecondition(beliefs["AllVillagersHoused"])
+            .WithPrecondition(beliefs["SufficientFoodProduction"])
+            .WithPrecondition(beliefs["SufficientFoodStored"])
             .WithDesiredEffect(beliefs["ReachedTargetPopulation"])
             .Build());
 
-        //goals.Add(new AgentGoal.Builder("House Population")
-        //    .WithPriority(4f)
-        //    .WithDesiredEffect(beliefs["AllVillagersHoused"])
-        //    .Build());
+        goals.Add(new AgentGoal.Builder("House Population")
+            .WithPriority(4f)
+            .WithDesiredEffect(beliefs["AllVillagersHoused"])
+            .Build());
 
         goals.Add(new AgentGoal.Builder("Maintain Food Production")
-            .WithPriority(3)
+            .WithPriority(3f)
             .WithDesiredEffect(beliefs["SufficientFoodProduction"])
             .Build());
 
         goals.Add(new AgentGoal.Builder("Maintain Food Supply")
-            .WithPriority(5)
+            .WithPriority(5f)
+            .WithPrecondition(beliefs["VillagerAvailable"])
             .WithDesiredEffect(beliefs["SufficientFoodStored"])
             .Build());
 
         goals.Add(new AgentGoal.Builder("Maintain Wood Supply")
-            .WithPriority(1)
+            .WithPriority(1f)
+            .WithPrecondition(beliefs["VillagerAvailable"])
             .WithDesiredEffect(beliefs["SufficientWoodStored"])
             .Build());
 
         goals.Add(new AgentGoal.Builder("Maintain Stone Supply")
-            .WithPriority(1)
+            .WithPriority(1f)
+            .WithPrecondition(beliefs["VillagerAvailable"])
             .WithDesiredEffect(beliefs["SufficientStoneStored"])
             .Build());
 
         goals.Add(new AgentGoal.Builder("Wait")
-            .WithPriority(1)
+            .WithPriority(1f)
             .WithDesiredEffect(beliefs["Nothing"])
             .Build());
     }

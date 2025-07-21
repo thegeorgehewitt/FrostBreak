@@ -26,8 +26,8 @@ public class HexCell : MonoBehaviour
     [SerializeField] public StorageDisplay foodStore;
     [SerializeField] public StorageDisplay woodStore;
     [SerializeField] public StorageDisplay stoneStore;
-    [SerializeField] private Mesh resourceMesh;
-    [SerializeField] private Mesh noResourceMesh;
+    [SerializeField] protected Mesh resourceMesh;
+    [SerializeField] protected Mesh noResourceMesh;
 
     // variables for agents use of cells
     [Header("Cell Use")]
@@ -39,6 +39,8 @@ public class HexCell : MonoBehaviour
     [SerializeField] protected bool isTrackingAgents = false;
     [SerializeField] private List<Agent> agentsPresent;
     [SerializeField] private List<GoapAgent> goapAgentsPresent;
+    private int agentsAssignedToRest = 0;
+    public bool CapcityReached => agentsAssignedToRest >= restCapacity;
 
     [SerializeField] VillageManager villageManager = null;
 
@@ -160,7 +162,14 @@ public class HexCell : MonoBehaviour
 
         if (resources.Count() > 0)
         {
-            UpdateMesh(resourceMesh);
+            if (_resources.ContainsKey(ResourceType.Food) && _resources.GetValueOrDefault(ResourceType.Food) > 0)
+            {
+                UpdateMesh(resourceMesh);
+            }
+            else
+            {
+                UpdateMesh(noResourceMesh);
+            }
 
             if (_resources.ContainsKey(ResourceType.Wood) && this is Land)
             {
@@ -211,10 +220,10 @@ public class HexCell : MonoBehaviour
 
     public bool HasResource(ResourceType resourceType)
     {
-        return (resources.ContainsKey(resourceType) && resources[resourceType] > 0);
+        return GetResourceCount(resourceType) != 0;
     }
 
-    public void UpdateResource(ResourceType resourceType, int change)
+    public virtual void UpdateResource(ResourceType resourceType, int change)
     {
         if (resources.ContainsKey(resourceType))
         {
@@ -240,7 +249,7 @@ public class HexCell : MonoBehaviour
         {
             resources.Remove(resourceType);
 
-            if (resources.Count > 0)
+            if (resources.Count == 0)
             {
                 UpdateMesh(noResourceMesh);
             }
@@ -301,5 +310,17 @@ public class HexCell : MonoBehaviour
     public bool SpaceForRest()
     {
         return agentsPresent.Count < restCapacity;
+    }
+
+    public void RemovedAgent()
+    {
+        // an agent is unassigned from this rest place
+
+        agentsAssignedToRest = Mathf.Clamp(agentsAssignedToRest--, 0, restCapacity - 1);
+    }
+
+    public void AgentAssigned()
+    {
+        agentsAssignedToRest = Mathf.Clamp(agentsAssignedToRest++, 1, restCapacity);
     }
 }

@@ -512,7 +512,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: -6545801570897300931, guid: 1236fbe2b959780499c721e3f989b93a, type: 3}
+  - {fileID: 2100000, guid: 79e9494fc59036847be75671559b3d17, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -877,10 +877,18 @@ PrefabInstance:
       propertyPath: m_Enabled
       value: 1
       objectReference: {fileID: 0}
+    - target: {fileID: 7091583345340536962, guid: cc5ffcf76d62a0e4880dc2aae9657984, type: 3}
+      propertyPath: m_Materials.Array.data[0]
+      value: 
+      objectReference: {fileID: 2100000, guid: 79e9494fc59036847be75671559b3d17, type: 2}
     - target: {fileID: 7600640100789265923, guid: cc5ffcf76d62a0e4880dc2aae9657984, type: 3}
       propertyPath: m_Enabled
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 7600640100789265923, guid: cc5ffcf76d62a0e4880dc2aae9657984, type: 3}
+      propertyPath: m_Materials.Array.data[0]
+      value: 
+      objectReference: {fileID: 2100000, guid: 79e9494fc59036847be75671559b3d17, type: 2}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
@@ -1002,6 +1010,10 @@ PrefabInstance:
       propertyPath: m_Enabled
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 5996531889890261946, guid: 9cc55c2feb4776d438e485f78292c4ba, type: 3}
+      propertyPath: m_Materials.Array.data[0]
+      value: 
+      objectReference: {fileID: 2100000, guid: 79e9494fc59036847be75671559b3d17, type: 2}
     - target: {fileID: 6070857198106294139, guid: 9cc55c2feb4776d438e485f78292c4ba, type: 3}
       propertyPath: m_Name
       value: CellContent
@@ -1014,10 +1026,18 @@ PrefabInstance:
       propertyPath: m_Enabled
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 7091583345340536962, guid: 9cc55c2feb4776d438e485f78292c4ba, type: 3}
+      propertyPath: m_Materials.Array.data[0]
+      value: 
+      objectReference: {fileID: 2100000, guid: 79e9494fc59036847be75671559b3d17, type: 2}
     - target: {fileID: 7600640100789265923, guid: 9cc55c2feb4776d438e485f78292c4ba, type: 3}
       propertyPath: m_Enabled
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 7600640100789265923, guid: 9cc55c2feb4776d438e485f78292c4ba, type: 3}
+      propertyPath: m_Materials.Array.data[0]
+      value: 
+      objectReference: {fileID: 2100000, guid: 79e9494fc59036847be75671559b3d17, type: 2}
     - target: {fileID: 8905185673423593599, guid: 9cc55c2feb4776d438e485f78292c4ba, type: 3}
       propertyPath: m_Layer
       value: 0

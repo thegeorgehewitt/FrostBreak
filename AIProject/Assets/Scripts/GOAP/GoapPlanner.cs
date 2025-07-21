@@ -1,8 +1,6 @@
 using System.Collections.Generic;
 using System.Linq;
-using TreeEditor;
 using UnityEngine;
-using UnityEngine.SocialPlatforms.Impl;
 
 public interface IGoapPlanner
 {
@@ -15,21 +13,27 @@ public class GoapPlanner : IGoapPlanner
     {
         if (goals.Count == 0)
         {
-            Debug.Log("No goals to check.");
+            if (agent.debugEnabled) Debug.Log("No goals to check.");
             return null;
         }
 
-        List<AgentGoal> orderedGoals = goals
+        List<AgentGoal> viableGoals;
+        viableGoals = goals.Where(g => g.Preconditions.Count == 0 ||g.Preconditions.All(b => b.Evaluate())).ToList();
+
+        List<AgentGoal> orderedGoals = viableGoals
             .Where(g => g.DesiredEffects.Any(b => !b.Evaluate()))
             .OrderByDescending(g => g == mostRecentGoal ? g.Priority - 0.01 : g.Priority)
             .ToList();
 
         foreach (AgentGoal goal in orderedGoals)
         {
+            if (agent.debugEnabled) Debug.Log($"Checking for goal {goal.Name}.");
+
+
             Node goalNode = new Node(null, null, goal.DesiredEffects, 0);
 
             // try to find path - return path
-            if (FindPath(goalNode, agent.actions))
+            if (FindPath(goalNode, agent.actions, agent))
             {
                 if (goalNode.IsLeafDead) continue; // if goal has no leaves/action, try next
 
@@ -41,45 +45,56 @@ public class GoapPlanner : IGoapPlanner
                     actionStack.Push(cheapestLeaf.Action);
                 }
 
+                if (agent.debugEnabled) Debug.LogWarning("Plan found for " + goal + ".");
+
                 return new ActionPlan(goal, actionStack, goalNode.Cost);
             }
         }
 
-        Debug.LogWarning("Failed to find plan.");
+        if (agent.debugEnabled) Debug.LogWarning("Failed to find plan.");
         return null;
     }
 
-    bool FindPath(Node parent, HashSet<AgentAction> actions)
+    bool FindPath(Node parent, HashSet<AgentAction> actions, GoapAgent agent)
     {
         var orderedActions = actions.OrderBy(a => a.Cost);
 
         foreach (AgentAction action in orderedActions)
         {
+            if (agent.debugEnabled) Debug.Log("Trying action: " + action.Name);
+
             HashSet<AgentBelief> requriedEffects = parent.RequiredEffects;
 
             requriedEffects.RemoveWhere(b => b.Evaluate()); // remove beliefs that are already satisfied
 
             if (requriedEffects.Count == 0)
             {
+                if (agent.debugEnabled) Debug.Log("All requirements met.");
+
                 return true;
             }
 
             if (action.Effects.Any(requriedEffects.Contains))
             {
+                if (agent.debugEnabled) Debug.Log("Action found: " + action.Name + ", adding node.");
+
                 var newRequiredEffects = new HashSet<AgentBelief>(requriedEffects);
                 newRequiredEffects.ExceptWith(action.Effects);
                 newRequiredEffects.UnionWith(action.Preconditions);
 
                 HashSet<AgentAction> newAvailableActions = new HashSet<AgentAction>(actions); // these
-                newAvailableActions.Remove(action); // stop repeated actions (maybe remove)
+                //newAvailableActions.Remove(action); // stop repeated actions (maybe remove)
 
                 Node newNode = new Node(parent, action, newRequiredEffects, parent.Cost + action.Cost);
 
                 //iterate with new node
-                if (FindPath(newNode, actions))
+                if (FindPath(newNode, actions, agent))
                 {
                     parent.Leaves.Add(newNode);
                     newRequiredEffects.ExceptWith(newNode.Action.Preconditions);
+
+                    if (agent.debugEnabled) Debug.Log("Adding " + newNode.Action.Name);
+
                 }
 
                 // if all affects satisfied - plan found
@@ -87,6 +102,11 @@ public class GoapPlanner : IGoapPlanner
                 {
                     return true;
                 }
+            }
+            else
+            {
+                if (agent.debugEnabled) Debug.Log("No suitable actions found.");
+
             }
         }
         return false; // failed to find solution in this recursion
@@ -123,11 +143,6 @@ public class ActionPlan
     {
         AgentGoal = agentGoal;
         Actions = actions;
-        Debug.Log(actions.Count);
-        foreach (AgentAction action in actions)
-        {
-            Debug.Log(action.Name);
-        }
         TotalCost = totalCost;
     }
 
